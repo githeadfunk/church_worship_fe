@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build / dist outputs
+dist/
+dist-ssr/
+.build/
+
+# Wrangler
+.wrangler/
+.dev.vars
+.wrangler.toml.dev.vars
+
+# Drizzle
+.drizzle/
+drizzle/*.meta
+drizzle/*.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+package-lock.json
