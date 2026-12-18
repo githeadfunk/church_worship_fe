@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 
 const AccessTokenDisplay = () => {
-  const { getAccessTokenSilently, isAuthenticated } = useAuth0();
+  const { getAccessTokenSilently, isAuthenticated, loginWithRedirect } = useAuth0();
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,9 +23,32 @@ const AccessTokenDisplay = () => {
   }, [getAccessTokenSilently, isAuthenticated]);
 
   if (error) {
+    // "Missing Refresh Token" means the SDK cannot silently obtain a new
+    // access token because no refresh token was stored. The most reliable
+    // recovery is to re-authenticate (which re-issues a refresh token when
+    // "Allow Offline Access" is enabled in the Auth0 Application).
+    const needsReLogin =
+      /missing refresh token|invalid_grant|login_required|interaction_required/i.test(
+        error
+      );
+
     return (
       <div className="error-text">
         <p>Error fetching token: {error}</p>
+        {needsReLogin ? (
+          <button
+            className="btn-small"
+            onClick={() => {
+              void loginWithRedirect({
+                authorizationParams: {
+                  prompt: 'consent', // force re-issuance of refresh token
+                },
+              });
+            }}
+          >
+            Log in again
+          </button>
+        ) : null}
         <p><small>Note: If you don't have an Audience configured, you get an opaque token instead of a JWT.</small></p>
       </div>
     );

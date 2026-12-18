@@ -59,8 +59,10 @@ const EditMembersModal: React.FC<EditMembersModalProps> = ({ isOpen, onClose, on
 
       // Map each member's default role name to its role id.
       const mappedMembers: MemberRoleState[] = membersResult.data.members.map((member: WorshipMember) => {
-        const roleId =
+        const rawRoleId =
           member.role_id ?? roles.find(role => role.name === member.role_name)?.id ?? null;
+        const roleExists = rawRoleId !== null && roles.some(role => String(role.id) === String(rawRoleId));
+        const roleId = roleExists ? rawRoleId : null;
         return {
           id: member.id,
           name: member.name,
@@ -185,6 +187,7 @@ const EditMembersModal: React.FC<EditMembersModalProps> = ({ isOpen, onClose, on
                     disabled={saving}
                     onChange={(e) => handleRoleChange(member.id, e.target.value ? Number(e.target.value) : null)}
                   >
+                    <option value="">-- No role --</option>
                     {roles.map(role => (
                       <option key={role.id} value={role.id}>
                         {role.name}
