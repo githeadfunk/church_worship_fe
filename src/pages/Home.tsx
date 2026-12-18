@@ -165,7 +165,7 @@ const Home = () => {
           <div className="calendar-header">
             <h2 style={{ margin: 0, fontSize: '1.25rem', color: '#646cff' }}>📅 Worship Calendar</h2>
             <p style={{ margin: '0.25rem 0 0', fontSize: '0.9rem', color: '#aaa' }}>
-              Select a date to add or view worship services
+              Select a date to add worship service
             </p>
           </div>
           <Calendar
@@ -227,22 +227,9 @@ const Home = () => {
             </button>
           </div>
         )}
-
-        {selectedDate && events.length > 0 && (
-          <div style={{ marginTop: '1rem', maxHeight: '150px', overflowY: 'auto', borderTop: '1px solid #444', paddingTop: '0.5rem' }}>
-            <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem' }}>Events for this date:</h4>
-            <ul style={{ margin: 0, paddingLeft: '1rem', fontSize: '0.75rem', color: '#ccc' }}>
-              {events.map((event) => (
-                <li key={event.id} style={{ marginBottom: '0.3rem' }}>
-                  {event.title} at {event.time}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
 
-      {!isAuthenticated ? (
+      {/* {!isAuthenticated ? (
         <div className="hero-section">
           <p>Please log in to access your profile and see protected content.</p>
           <button className="btn-primary" onClick={() => loginWithRedirect()}>
@@ -280,7 +267,7 @@ const Home = () => {
             <p style={{ marginTop: '1rem', color: '#888' }}>No worship services found.</p>
           )}
         </div>
-      )}
+      )} */}
     </div>
   );
 };
