@@ -82,7 +82,7 @@ const Home = () => {
         setEvents(items);
         const mappedEvents: WorshipEvent[] = items.map((w: Worship) => ({
           id: w.id,
-          title: w.title,
+          title: w.name,
           time: w.worship_date.split(" ")[1] || '',
           date: w.worship_date.split(" ")[0],
         }));
