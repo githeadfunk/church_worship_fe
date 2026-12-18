@@ -210,3 +210,149 @@
   background-color: rgba(255, 77, 79, 0.1);
 }
 
+.delete-member-btn {
+  background: none;
+  border: none;
+  color: #ccc;
+  cursor: pointer;
+  padding: 0.4rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-size: 1.2rem;
+}
+
+.delete-member-btn:hover {
+  color: #ff4d4f;
+  background-color: rgba(255, 77, 79, 0.1);
+}
+
+/* Worship member edit modal styles */
+.members-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  overflow-y: auto;
+  flex: 1;
+  padding-right: 0.5rem;
+}
+
+.member-edit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background-color: #f9f9f9;
+  padding: 0.75rem;
+  border-radius: 10px;
+  border: 1px solid #eee;
+}
+
+.member-edit-name {
+  font-weight: 600;
+  flex: 1;
+  min-width: 120px;
+}
+
+.member-role-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: flex-end;
+}
+
+.member-role-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: #444;
+  cursor: pointer;
+}
+
+.member-role-toggle input {
+  accent-color: #646cff;
+  cursor: pointer;
+}
+
+.member-role-select {
+  flex: 0 0 180px;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  background-color: #fff;
+  color: #213547;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.member-role-select:focus {
+  outline: none;
+  border-color: #646cff;
+  box-shadow: 0 0 0 2px rgba(100, 108, 255, 0.15);
+}
+
+.member-role-select:disabled {
+  background-color: #f0f0f0;
+  cursor: not-allowed;
+}
+
+.member-edit-input {
+  flex: 1;
+  min-width: 140px;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  background-color: #fff;
+  color: #213547;
+  font-size: 0.95rem;
+}
+
+.member-edit-input:focus {
+  outline: none;
+  border-color: #646cff;
+  box-shadow: 0 0 0 2px rgba(100, 108, 255, 0.15);
+}
+
+.member-edit-input:disabled {
+  background-color: #f0f0f0;
+  cursor: not-allowed;
+}
+
+/* Team management members list */
+.members-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background-color: #f9f9f9;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid #eee;
+}
+
+.member-name {
+  font-weight: 600;
+  min-width: 150px;
+}
+
+.member-role {
+  flex: 1;
+  color: #555;
+}
+
+.member-edit-btn {
+  padding: 0.35rem 0.9rem !important;
+  font-size: 0.85rem !important;
+  white-space: nowrap;
+}
+

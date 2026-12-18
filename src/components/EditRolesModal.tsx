@@ -27,7 +27,7 @@ const EditRolesModal: React.FC<EditRolesModalProps> = ({ isOpen, onClose, onSave
     try {
       const result = await getWorshipRoles();
       if (result.success) {
-        const fetchedRoles = (result.data as any).roles;
+        const fetchedRoles = result.data.roles;
         setRoles(fetchedRoles);
         setOriginalRoles(JSON.parse(JSON.stringify(fetchedRoles)));
       } else {
@@ -61,11 +61,11 @@ const EditRolesModal: React.FC<EditRolesModalProps> = ({ isOpen, onClose, onSave
     setSaving(true);
     setError(null);
     try {
-      // Save each changed role sequentially or in parallel. 
+      // Save each changed role sequentially or in parallel.
       // For simplicity, we'll do them in parallel and wait for all to complete.
       const savePromises = changedRoles.map(role => updateWorshipRole(role.id, { name: role.name }));
       const results = await Promise.all(savePromises);
-      
+
       const failed = results.filter(r => !r.success);
       if (failed.length > 0) {
         setError(`Failed to save ${failed.length} role(s)`);
@@ -127,8 +127,8 @@ const EditRolesModal: React.FC<EditRolesModalProps> = ({ isOpen, onClose, onSave
                   onChange={(e) => handleRoleNameChange(role.id, e.target.value)}
                   placeholder="Role Name"
                 />
-                <button 
-                  className="delete-role-btn" 
+                <button
+                  className="delete-role-btn"
                   onClick={() => handleDeleteRole(role.id)}
                   disabled={saving}
                   title="Delete role"

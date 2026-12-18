@@ -243,8 +243,8 @@ export interface WorshipRole {
 /** GET /worship-role - fetches all worship roles */
 export async function getWorshipRoles(
   options?: ApiRequestOptions
-): Promise<ApiResponse<WorshipRole[]>> {
-  return apiGet<WorshipRole[]>('/worship-role', options);
+): Promise<ApiResponse<{ roles: WorshipRole[] }>> {
+  return apiGet<{ roles: WorshipRole[] }>('/worship-role', options);
 }
 
 /** POST /worship-role - creates a new worship role */
@@ -270,5 +270,53 @@ export async function deleteWorshipRole(
   options?: ApiRequestOptions
 ): Promise<ApiResponse<any>> {
   return apiDelete(`/worship-role/${id}`, options);
+}
+
+// ---------------------------------------------------------------------------
+// Worship-Member-specific requests
+// ---------------------------------------------------------------------------
+
+export interface WorshipMember {
+  id: number;
+  name: string;
+  /** Default (primary) role name for this member, as returned by GET /worship-member */
+  role_name?: string;
+  role_id?: number;
+  roles?: WorshipRole[];
+  role_ids?: number[];
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** GET /worship-member - fetches all worship members */
+export async function getWorshipMembers(
+  options?: ApiRequestOptions
+): Promise<ApiResponse<{ members: WorshipMember[] }>> {
+  return apiGet<{ members: WorshipMember[] }>('/worship-member', options);
+}
+
+/** POST /worship-member - creates a new worship member */
+export async function createWorshipMember(
+  member: { name: string; role_ids?: number[] },
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipMember>> {
+  return apiPost<WorshipMember>('/worship-member', member, options);
+}
+
+/** PUT /worship-member/:id - updates an existing worship member */
+export async function updateWorshipMember(
+  id: number,
+  member: { name?: string; role_id?: number | null },
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipMember>> {
+  return apiPut<WorshipMember>(`/worship-member/${id}`, member, options);
+}
+
+/** DELETE /worship-member/:id - deletes a worship member */
+export async function deleteWorshipMember(
+  id: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<any>> {
+  return apiDelete(`/worship-member/${id}`, options);
 }
 
