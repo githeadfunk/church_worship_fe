@@ -3,7 +3,9 @@ import { useAuth0 } from '@auth0/auth0-react';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { decodeAccessToken } from '../services/auth';
-import { getAccessToken, getWorships, setAccessTokenProvider, Worship } from '../services/api';
+import { getAccessToken, getWorships, setAccessTokenProvider, Worship, createWorship } from '../services/api';
+import AddWorshipModal from '../components/AddWorshipModal';
+
 
 type ValuePiece = Date | null;
 type Value = ValuePiece | [ValuePiece, ValuePiece];
@@ -21,6 +23,8 @@ const Home = () => {
   const [viewDate, setViewDate] = useState<Value>(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [events, setEvents] = useState<WorshipEvent[]>([]);
+  const [showModal, setShowModal] = useState(false);
+
   const [worships, setWorships] = useState<Worship[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -144,18 +148,27 @@ const Home = () => {
     }
   };
 
-  const handleAddWorship = () => {
+  const handleSaveWorship = async (name: string, time: string) => {
     if (!selectedDate) return;
 
-    const newEvent: WorshipEvent = {
-      id: Date.now(),
-      title: 'Worship Service',
-      time: new Date().toLocaleTimeString(),
-      date: selectedDate ? formatDate(selectedDate) : formatDate(new Date()),
-    };
+    const worshipDateString = `${formatDate(selectedDate)} ${time}:00`;
 
-    setEvents([...events, newEvent]);
-    alert('Worship event added for ' + selectedDate.toDateString());
+    try {
+      setLoading(true);
+      const result = await createWorship(name, worshipDateString);
+      if (result.success) {
+        console.log('Worship added successfully:', result.data);
+        loadWorships(); // Refresh the list
+      } else {
+        console.error('Failed to add worship:', result.error);
+        alert('Failed to add worship: ' + result.error.message);
+      }
+    } catch (error) {
+      console.error('Error creating worship:', error);
+      alert('Error creating worship');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -222,12 +235,19 @@ const Home = () => {
             <p className="selected-date">
               Selected date: {selectedDate.toDateString()}
             </p>
-            <button className="add-worship-btn" onClick={handleAddWorship}>
+            <button className="add-worship-btn" onClick={() => setShowModal(true)}>
               Add worship
             </button>
           </div>
         )}
       </div>
+
+      <AddWorshipModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onSave={handleSaveWorship}
+        selectedDate={selectedDate}
+      />
 
       {/* {!isAuthenticated ? (
         <div className="hero-section">

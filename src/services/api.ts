@@ -218,3 +218,12 @@ export async function getWorships(
   const path = query ? `/worship?${query}` : '/worship';
   return apiGet<Worship[]>(path, { ...options, token: undefined });
 }
+
+/** POST /worship - creates a new worship service */
+export async function createWorship(
+  name: string,
+  worship_date: string,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<any>> {
+  return apiPost('/worship', { name, worship_date }, options);
+}
