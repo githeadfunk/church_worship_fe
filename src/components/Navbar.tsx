@@ -12,6 +12,7 @@ const Navbar = () => {
       <div className="navbar-links">
         <Link to="/">Home</Link>
         {isAuthenticated && <Link to="/profile">Profile</Link>}
+        {isAuthenticated && <Link to="/team_management">Team Management</Link>}
       </div>
       <div className="navbar-auth">
         {isAuthenticated ? (

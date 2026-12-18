@@ -227,3 +227,48 @@ export async function createWorship(
 ): Promise<ApiResponse<any>> {
   return apiPost('/worship', { name, worship_date }, options);
 }
+
+// ---------------------------------------------------------------------------
+// Worship-Role-specific requests
+// ---------------------------------------------------------------------------
+
+export interface WorshipRole {
+  id: number;
+  name: string;
+  description?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** GET /worship-role - fetches all worship roles */
+export async function getWorshipRoles(
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipRole[]>> {
+  return apiGet<WorshipRole[]>('/worship-role', options);
+}
+
+/** POST /worship-role - creates a new worship role */
+export async function createWorshipRole(
+  role: Omit<WorshipRole, 'id' | 'created_at' | 'updated_at'>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipRole>> {
+  return apiPost<WorshipRole>('/worship-role', role, options);
+}
+
+/** PUT /worship-role/:id - updates an existing worship role */
+export async function updateWorshipRole(
+  id: number,
+  role: Partial<Omit<WorshipRole, 'id' | 'created_at' | 'updated_at'>>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipRole>> {
+  return apiPut<WorshipRole>(`/worship-role/${id}`, role, options);
+}
+
+/** DELETE /worship-role/:id - deletes a worship role */
+export async function deleteWorshipRole(
+  id: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<any>> {
+  return apiDelete(`/worship-role/${id}`, options);
+}
+
