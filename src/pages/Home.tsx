@@ -80,10 +80,10 @@ const Home = () => {
         const items = Array.isArray(result.data.worship) ? result.data.worship : [];
         setWorships(items);
         setEvents(items);
-        const mappedEvents: WorshipEvent[] = items.map((w) => ({
+        const mappedEvents: WorshipEvent[] = items.map((w: Worship) => ({
           id: w.id,
-          title: w.name,
-          time: w.worship_date.split(" ")[1],
+          title: w.title,
+          time: w.worship_date.split(" ")[1] || '',
           date: w.worship_date.split(" ")[0],
         }));
         setEvents(mappedEvents);
@@ -163,7 +163,7 @@ const Home = () => {
               Select a date to add or view worship services
             </p>
           </div>
-          <div className="calendar-nav">
+          {/* <div className="calendar-nav">
             <button className="nav-btn" onClick={goToPreviousMonth} disabled={!selectedMonthDate}>‹</button>
             <span className="current-month">
               {selectedMonthDate ? selectedMonthDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : ''}
@@ -173,6 +173,39 @@ const Home = () => {
           <Calendar
             onChange={handleDateChange}
             value={viewDate}
+            tileClassName={({ date: d, view }) => {
+              if (view === 'month') {
+                const tileDate = formatDate(d);
+                if (tileDate === selectedDateString) {
+                  return 'is-selected';
+                }
+                if (tileDate === todayDateString) {
+                  return 'is-today';
+                }
+                if (eventDates.has(tileDate)) {
+                  return 'has-event';
+                }
+              }
+              return '';
+            }}
+          /> */}
+          <Calendar
+            view="month"
+            onChange={handleDateChange}
+            value={viewDate}
+            activeStartDate={selectedMonthDate || undefined}
+            onActiveStartDateChange={({ activeStartDate, view }) => {
+              if (view === 'month' && activeStartDate) {
+                setViewDate(activeStartDate);
+              }
+            }}
+            prevLabel="‹"
+            nextLabel="›"
+            prev2Label={null} // hides the "«" jump-by-year button if you only want month arrows
+            next2Label={null} // hides the "»" jump-by-year button
+            navigationLabel={({ date }) =>
+              date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+            }
             tileClassName={({ date: d, view }) => {
               if (view === 'month') {
                 const tileDate = formatDate(d);
