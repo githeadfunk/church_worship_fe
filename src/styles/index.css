@@ -273,6 +273,99 @@ button:focus-visible {
   color: #ababab !important;
 }
 
+/* Calendar navigation bar */
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.nav-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  background-color: #3a3a3a;
+  color: #fff;
+  border: 1px solid #555;
+  border-radius: 6px;
+}
+
+.nav-btn:hover:not(:disabled) {
+  background-color: #4a4a4a;
+  border-color: #646cff;
+}
+
+.nav-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.current-month {
+  min-width: 150px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #646cff;
+}
+
+/* Calendar header */
+.calendar-header {
+  text-align: center;
+  margin-bottom: 0.75rem;
+}
+
+/* Event indicator dot on dates that have worship services */
+.has-event {
+  position: relative;
+  font-weight: 700 !important;
+  color: #646cff !important;
+}
+
+/* Highlight today's date in green on the calendar */
+.react-calendar__tile.is-today {
+  position: relative;
+  font-weight: 700 !important;
+  color: #fff !important;
+  background-color: #22c55e !important;
+  border-radius: 6px !important;
+}
+
+.react-calendar__tile.is-today::after {
+  display: none;
+}
+
+/* Highlight user-selected date in purple on the calendar */
+.react-calendar__tile.is-selected {
+  position: relative;
+  font-weight: 700 !important;
+  color: #fff !important;
+  background-color: #646cff !important;
+  border-radius: 6px !important;
+}
+
+.has-event::after {
+  content: '';
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 10px;
+  background-color: #646cff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(100, 108, 255, 0.25);
+}
+
+.react-calendar__month-view__days__day--neighboringMonth.has-event {
+  color: #9ca3af !important;
+}
+
+.react-calendar__month-view__days__day--neighboringMonth.has-event::after {
+  background-color: #9ca3af;
+}
+
 /* Add worship button */
 .add-worship-btn {
   margin-top: 0.5rem;

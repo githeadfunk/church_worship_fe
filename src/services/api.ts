@@ -1,8 +1,5 @@
-/// <reference types="vite/client" />
-
-// Base API URL from environment variables
-// Set VITE_API_URL in your .env to point to your backend API
 export const API_BASE = import.meta.env.VITE_API_URL || '';
+console.log('API_BASE:', import.meta.env);
 
 // ---------------------------------------------------------------------------
 // Types
@@ -30,9 +27,64 @@ export type ApiResponse<T> = ApiResponseSuccess<T> | ApiResponseError;
  * Options for API requests.
  */
 export interface ApiRequestOptions extends RequestInit {
-  /** Bearer token for Auth0 authentication. Pass the result of
-   *  `useAuth0().getAccessTokenSilently()` from a React component. */
+  /** Bearer token for Auth0 authentication. If omitted and a provider has been
+   *  configured via `setAccessTokenProvider`, the token is resolved automatically. */
   token?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Auth token configuration (set once, e.g. in App.tsx or a page)
+// ---------------------------------------------------------------------------
+
+/**
+ * Function signature matching `useAuth0().getAccessTokenSilently`.
+ */
+type GetAccessTokenSilently = () => Promise<string | null | undefined>;
+
+let getAccessTokenSilentlyFn: GetAccessTokenSilently | null = null;
+
+/**
+ * Configure the Auth0 access token provider once. After calling this, API
+ * functions (`apiFetch`, `getWorships`, etc.) will attach the Bearer token
+ * automatically; you no longer need to pass `token` on every call.
+ *
+ * Call this from a component that has access to `useAuth0()`, e.g.:
+ *   const { getAccessTokenSilently } = useAuth0();
+ *   setAccessTokenProvider(getAccessTokenSilently);
+ */
+export function setAccessTokenProvider(
+  getAccessTokenSilently: GetAccessTokenSilently
+): void {
+  getAccessTokenSilentlyFn = getAccessTokenSilently;
+}
+
+/**
+ * Retrieve an access token using the configured provider.
+ * Throws if no provider has been configured or no token is available.
+ */
+export async function getAccessToken(): Promise<string> {
+  if (!getAccessTokenSilentlyFn) {
+    throw new Error(
+      'Access token provider not configured. Call setAccessTokenProvider() first.'
+    );
+  }
+  const token = await getAccessTokenSilentlyFn();
+  if (!token) {
+    throw new Error('No access token available. Please log in.');
+  }
+  return token;
+}
+
+/**
+ * Resolve the bearer token: explicit token > configured provider > undefined.
+ */
+async function resolveToken(token?: string): Promise<string | undefined> {
+  if (token) return token;
+  if (getAccessTokenSilentlyFn) {
+    const resolved = await getAccessTokenSilentlyFn();
+    return resolved ?? undefined;
+  }
+  return undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -43,39 +95,52 @@ export interface ApiRequestOptions extends RequestInit {
  * Makes a fetch request to the API backend with optional Bearer token auth.
  *
  * - Base URL is taken from `import.meta.env.VITE_API_URL` (or `''` if not set).
- * - If a `token` is provided, an `Authorization: Bearer <token>` header is added.
+ * - If a `token` is provided it is used; otherwise the token is resolved
+ *   automatically from the provider configured via `setAccessTokenProvider`.
  * - Returns a typed `ApiResponse` wrapper.
  *
- * Usage from a React component:
- *   const token = await useAuth0().getAccessTokenSilently();
- *   const result = await apiFetch<WorshipEvent[]>('/events', { method: 'GET' }, token);
+ * Usage from a React component (after setAccessTokenProvider is called):
+ *   const result = await apiFetch<WorshipEvent[]>('/events', { method: 'GET' });
  */
 export async function apiFetch<T = any>(
   path: string,
   options: ApiRequestOptions = {},
   token?: string | undefined
 ): Promise<ApiResponse<T>> {
+  const resolvedToken = await resolveToken(token);
   const config: RequestInit = {
     ...options,
     headers: {
       'Content-Type': 'application/json',
       ...(options.headers ?? {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
     },
   };
 
   const url = `${API_BASE}${path}`;
+  console.log(`apiFetch: ${url}, config:`, config);
   const response = await fetch(url, config);
 
-  const result: T = await response.json();
+  // Safely parse the response body as JSON. Non-JSON responses (e.g. HTML
+  // 404 pages, SPA fallbacks) would otherwise throw here.
+  let result: any = null;
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    try {
+      result = await response.json();
+    } catch {
+      result = null;
+    }
+  }
 
   if (!response.ok) {
     return {
       success: false,
       error: {
-        message: typeof result === 'object' && result !== null && 'message' in result
-          ? (result as { message: string }).message
-          : `API error: ${response.status}`,
+        message:
+          result && typeof result === 'object' && 'message' in result
+            ? (result as { message: string }).message
+            : `API error: ${response.status}`,
         status: response.status,
       },
     };
@@ -93,6 +158,7 @@ export async function apiFetch<T = any>(
 
 /** GET request */
 export async function apiGet<T = any>(path: string, options?: ApiRequestOptions & { token?: string }): Promise<ApiResponse<T>> {
+  console.log(`apiGet: ${path}, options:`, options);
   return apiFetch<T>(path, { method: 'GET' }, options?.token);
 }
 
@@ -126,4 +192,29 @@ export async function apiPatch<T = any, B = any>(
 /** DELETE request */
 export async function apiDelete<T = any>(path: string, options?: ApiRequestOptions & { token?: string }): Promise<ApiResponse<T>> {
   return apiFetch<T>(path, { method: 'DELETE' }, options?.token);
+}
+
+// ---------------------------------------------------------------------------
+// Worship-specific requests
+// ---------------------------------------------------------------------------
+
+export interface Worship {
+  id: number;
+  title: string;
+  time: string;
+  date?: string;
+}
+
+/** GET /worship?month=&year= - requires a valid Auth0 access token */
+export async function getWorships(
+  month?: number,
+  year?: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<Worship[]>> {
+  const params = new URLSearchParams();
+  if (month != null) params.set('month', String(month));
+  if (year != null) params.set('year', String(year));
+  const query = params.toString();
+  const path = query ? `/worship?${query}` : '/worship';
+  return apiGet<Worship[]>(path, { ...options, token: undefined });
 }
