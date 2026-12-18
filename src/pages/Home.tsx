@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
@@ -24,6 +24,17 @@ const Home = () => {
   const [worships, setWorships] = useState<Worship[]>([]);
   const [loading, setLoading] = useState(false);
 
+   const eventsByDate = useMemo(() => {
+    return events.reduce<Record<string, WorshipEvent[]>>((acc, event) => {
+      if (!event.date) return acc;
+      if (!acc[event.date]) {
+        acc[event.date] = [];
+      }
+      acc[event.date].push(event);
+      return acc;
+    }, {});
+  }, [events]);
+
   // Configure the API token provider once so api calls attach the Bearer token automatically
   useEffect(() => {
     setAccessTokenProvider(getAccessTokenSilently);
@@ -33,7 +44,6 @@ const Home = () => {
     setViewDate(selected);
     if (selected instanceof Date) {
       setSelectedDate(selected);
-      setEvents([]);
     }
   };
 
@@ -59,10 +69,6 @@ const Home = () => {
   // Selected date string for purple highlight on calendar
   const selectedDateString = selectedDate ? formatDate(selectedDate) : null;
 
-  const eventDates = new Set<string>();
-  worships.forEach((w) => { if (w.date) eventDates.add(w.date); });
-  events.forEach((e) => { if (e.date) eventDates.add(e.date); });
-
   const loadWorships = async () => {
     if (!isAuthenticated || !selectedMonthDate) {
       console.log('Skipping loadWorships: authenticated=', isAuthenticated, 'date=', selectedMonthDate);
@@ -79,7 +85,6 @@ const Home = () => {
       if (result.success) {
         const items = Array.isArray(result.data.worship) ? result.data.worship : [];
         setWorships(items);
-        setEvents(items);
         const mappedEvents: WorshipEvent[] = items.map((w: Worship) => ({
           id: w.id,
           title: w.name,
@@ -163,32 +168,6 @@ const Home = () => {
               Select a date to add or view worship services
             </p>
           </div>
-          {/* <div className="calendar-nav">
-            <button className="nav-btn" onClick={goToPreviousMonth} disabled={!selectedMonthDate}>‹</button>
-            <span className="current-month">
-              {selectedMonthDate ? selectedMonthDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : ''}
-            </span>
-            <button className="nav-btn" onClick={goToNextMonth} disabled={!selectedMonthDate}>›</button>
-          </div>
-          <Calendar
-            onChange={handleDateChange}
-            value={viewDate}
-            tileClassName={({ date: d, view }) => {
-              if (view === 'month') {
-                const tileDate = formatDate(d);
-                if (tileDate === selectedDateString) {
-                  return 'is-selected';
-                }
-                if (tileDate === todayDateString) {
-                  return 'is-today';
-                }
-                if (eventDates.has(tileDate)) {
-                  return 'has-event';
-                }
-              }
-              return '';
-            }}
-          /> */}
           <Calendar
             view="month"
             onChange={handleDateChange}
@@ -215,11 +194,25 @@ const Home = () => {
                 if (tileDate === todayDateString) {
                   return 'is-today';
                 }
-                if (eventDates.has(tileDate)) {
-                  return 'has-event';
-                }
               }
               return '';
+            }}
+            tileContent={({ date: d, view }) => {
+              if (view !== 'month') return null;
+
+              const dayEvents = eventsByDate[formatDate(d)];
+              if (!dayEvents || dayEvents.length === 0) return null;
+
+              return (
+                <div className="tile-events">
+                  {dayEvents.map((ev) => (
+                    <div key={ev.id} className="tile-event-item">
+                      <span className="tile-event-time">{ev.time.slice(0, 5)}</span>{' '}
+                      <span className="tile-event-title">{ev.title}</span>
+                    </div>
+                  ))}
+                </div>
+              );
             }}
           />
         </div>

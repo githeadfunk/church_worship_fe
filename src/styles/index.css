@@ -316,13 +316,6 @@ button:focus-visible {
   margin-bottom: 0.75rem;
 }
 
-/* Event indicator dot on dates that have worship services */
-.has-event {
-  position: relative;
-  font-weight: 700 !important;
-  color: #646cff !important;
-}
-
 /* Highlight today's date in green on the calendar */
 .react-calendar__tile.is-today {
   position: relative;
