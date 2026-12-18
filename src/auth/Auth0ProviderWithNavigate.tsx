@@ -35,6 +35,7 @@ export const Auth0ProviderWithNavigate = ({ children }: Auth0ProviderWithNavigat
       authorizationParams={{
         redirect_uri: redirectUri,
         ...(audience ? { audience } : {}),
+        scope: 'openid profile email offline_access',
       }}
       onRedirectCallback={onRedirectCallback}
       cacheLocation="localstorage"
