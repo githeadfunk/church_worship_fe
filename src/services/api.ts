@@ -319,4 +319,44 @@ export async function deleteWorshipMember(
 ): Promise<ApiResponse<any>> {
   return apiDelete(`/worship-member/${id}`, options);
 }
+export interface WorshipTeam {
+  id: number;
+  name: string;
+  description?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** GET /worship-team - fetches all worship teams */
+export async function getWorshipTeams(
+  options?: ApiRequestOptions
+): Promise<ApiResponse<{ teams: WorshipTeam[] }>> {
+  return apiGet<{ teams: WorshipTeam[] }>('/worship-team', options);
+}
+
+/** POST /worship-team - creates a new worship team */
+export async function createWorshipTeam(
+  team: Omit<WorshipTeam, 'id' | 'created_at' | 'updated_at'>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipTeam>> {
+  return apiPost<WorshipTeam>('/worship-team', team, options);
+}
+
+/** PUT /worship-team/:id - updates an existing worship team */
+export async function updateWorshipTeam(
+  id: number,
+  team: Partial<Omit<WorshipTeam, 'id' | 'created_at' | 'updated_at'>>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipTeam>> {
+  return apiPut<WorshipTeam>(`/worship-team/${id}`, team, options);
+}
+
+/** DELETE /worship-team/:id - deletes a worship team */
+export async function deleteWorshipTeam(
+  id: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<any>> {
+  return apiDelete(`/worship-team/${id}`, options);
+}
+
 
