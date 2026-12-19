@@ -360,3 +360,58 @@ export async function deleteWorshipTeam(
 }
 
 
+// ---------------------------------------------------------------------------
+// Worship-Team-Member-specific requests
+// ---------------------------------------------------------------------------
+
+export interface WorshipTeamMember {
+  id: number;
+  team_id: number;
+  member_id: number;
+  role_id?: number | null;
+  /** The member's name, when included by the backend (read-only) */
+  member_name?: string;
+  /** The team's name, when included by the backend (read-only) */
+  team_name?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** GET /worship-team-member - fetches all worship team members (optionally filtered by team_id) */
+export async function getWorshipTeamMembers(
+  teamId?: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<{ teamMembers: WorshipTeamMember[] }>> {
+  const params = new URLSearchParams();
+  if (teamId != null) params.set('team_id', String(teamId));
+  const query = params.toString();
+  const path = query ? `/worship-team-member?${query}` : '/worship-team-member';
+  return apiGet<{ teamMembers: WorshipTeamMember[] }>(path, options);
+}
+
+/** POST /worship-team-member - creates a new worship team member assignment */
+export async function createWorshipTeamMember(
+  teamMember: Omit<WorshipTeamMember, 'id' | 'created_at' | 'updated_at'>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipTeamMember>> {
+  return apiPost<WorshipTeamMember>('/worship-team-member', teamMember, options);
+}
+
+/** PUT /worship-team-member/:id - updates an existing worship team member assignment */
+export async function updateWorshipTeamMember(
+  id: number,
+  teamMember: Partial<Omit<WorshipTeamMember, 'id' | 'created_at' | 'updated_at'>>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipTeamMember>> {
+  return apiPut<WorshipTeamMember>(`/worship-team-member/${id}`, teamMember, options);
+}
+
+/** DELETE /worship-team-member/:id - deletes a worship team member assignment */
+export async function deleteWorshipTeamMember(
+  id: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<any>> {
+  return apiDelete(`/worship-team-member/${id}`, options);
+}
+
+
