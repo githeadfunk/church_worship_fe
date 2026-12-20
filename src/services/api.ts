@@ -200,8 +200,10 @@ export async function apiDelete<T = any>(path: string, options?: ApiRequestOptio
 
 export interface Worship {
   id: number;
-  title: string;
-  time: string;
+  name: string;
+  worship_date: string;
+  title?: string;
+  time?: string;
   date?: string;
 }
 
@@ -210,13 +212,18 @@ export async function getWorships(
   month?: number,
   year?: number,
   options?: ApiRequestOptions
-): Promise<ApiResponse<Worship[]>> {
+): Promise<ApiResponse<{ worship: Worship[] }>> {
   const params = new URLSearchParams();
   if (month != null) params.set('month', String(month));
   if (year != null) params.set('year', String(year));
   const query = params.toString();
   const path = query ? `/worship?${query}` : '/worship';
-  return apiGet<Worship[]>(path, { ...options, token: undefined });
+  const result = await apiGet<any>(path, { ...options, token: undefined });
+  if (result.success) {
+    const worship = result.data.worship || (Array.isArray(result.data) ? result.data : []);
+    return { ...result, data: { worship } };
+  }
+  return result;
 }
 
 /** POST /worship - creates a new worship service */
@@ -244,7 +251,12 @@ export interface WorshipRole {
 export async function getWorshipRoles(
   options?: ApiRequestOptions
 ): Promise<ApiResponse<{ roles: WorshipRole[] }>> {
-  return apiGet<{ roles: WorshipRole[] }>('/worship-role', options);
+  const result = await apiGet<any>('/worship-role', options);
+  if (result.success) {
+    const roles = result.data.roles || result.data.worshipRole || (Array.isArray(result.data) ? result.data : []);
+    return { ...result, data: { roles } };
+  }
+  return result;
 }
 
 /** POST /worship-role - creates a new worship role */
@@ -299,7 +311,12 @@ export async function getWorshipMembers(
   if (roleName != null && roleName !== '') params.set('role_name', roleName);
   const query = params.toString();
   const path = query ? `/worship-member?${query}` : '/worship-member';
-  return apiGet<{ members: WorshipMember[] }>(path, options);
+  const result = await apiGet<any>(path, options);
+  if (result.success) {
+    const members = result.data.members || result.data.worshipMember || (Array.isArray(result.data) ? result.data : []);
+    return { ...result, data: { members } };
+  }
+  return result;
 }
 
 /** POST /worship-member - creates a new worship member */
@@ -338,7 +355,12 @@ export interface WorshipTeam {
 export async function getWorshipTeams(
   options?: ApiRequestOptions
 ): Promise<ApiResponse<{ teams: WorshipTeam[] }>> {
-  return apiGet<{ teams: WorshipTeam[] }>('/worship-team', options);
+  const result = await apiGet<any>('/worship-team', options);
+  if (result.success) {
+    const teams = result.data.teams || result.data.worshipTeam || (Array.isArray(result.data) ? result.data : []);
+    return { ...result, data: { teams } };
+  }
+  return result;
 }
 
 /** POST /worship-team - creates a new worship team */
@@ -397,7 +419,12 @@ export async function getWorshipTeamMembers(
   if (roleName != null && roleName !== '') params.set('role_name', roleName);
   const query = params.toString();
   const path = query ? `/worship-team-member?${query}` : '/worship-team-member';
-  return apiGet<{ teamMembers: WorshipTeamMember[] }>(path, options);
+  const result = await apiGet<any>(path, options);
+  if (result.success) {
+    const teamMembers = result.data.teamMembers || result.data.worshipTeamMember || (Array.isArray(result.data) ? result.data : []);
+    return { ...result, data: { teamMembers } };
+  }
+  return result;
 }
 
 /** POST /worship-team-member - creates a new worship team member assignment */
