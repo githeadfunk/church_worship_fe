@@ -377,13 +377,17 @@ export interface WorshipTeamMember {
   updated_at?: string;
 }
 
-/** GET /worship-team-member - fetches all worship team members (optionally filtered by team_id) */
+/** GET /worship-team-member - fetches all worship team members (optionally filtered by team_id, member_name, role_name) */
 export async function getWorshipTeamMembers(
   teamId?: number,
+  memberName?: string,
+  roleName?: string,
   options?: ApiRequestOptions
 ): Promise<ApiResponse<{ teamMembers: WorshipTeamMember[] }>> {
   const params = new URLSearchParams();
   if (teamId != null) params.set('team_id', String(teamId));
+  if (memberName != null && memberName !== '') params.set('member_name', memberName);
+  if (roleName != null && roleName !== '') params.set('role_name', roleName);
   const query = params.toString();
   const path = query ? `/worship-team-member?${query}` : '/worship-team-member';
   return apiGet<{ teamMembers: WorshipTeamMember[] }>(path, options);

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
-import { getWorshipRoles, getWorshipMembers, getWorshipTeams, getWorshipTeamMembers, deleteWorshipTeamMember, deleteWorshipMember, updateWorshipMember, createWorshipMember, WorshipRole, WorshipMember, WorshipTeam, WorshipTeamMember, setAccessTokenProvider, createWorshipTeam, updateWorshipTeam, deleteWorshipTeam, createWorshipRole, updateWorshipRole, deleteWorshipRole } from '../services/api';
+import { getWorshipRoles, getWorshipMembers, getWorshipTeams, getWorshipTeamMembers, deleteWorshipTeamMember, deleteWorshipMember, updateWorshipMember, createWorshipMember, WorshipRole, WorshipMember, WorshipTeam, WorshipTeamMember, setAccessTokenProvider, createWorshipTeam, updateWorshipTeam, deleteWorshipTeam, createWorshipRole, updateWorshipRole, deleteWorshipRole, createWorshipTeamMember, updateWorshipTeamMember } from '../services/api';
 import '../components/AddWorshipModal.css';
 
 interface MemberRoleState {
@@ -17,12 +17,36 @@ interface MemberUpdate {
   role_id?: number | null;
 }
 
+interface TeamMemberDraft {
+  id: number;
+  team_id: number;
+  member_id: number;
+  role_id: number | null;
+  teamName: string;
+  memberName: string;
+  originalTeamId: number;
+  originalMemberId: number;
+  originalRoleId: number | null;
+  isNew?: boolean;
+  isDeleted?: boolean;
+}
+
 const TeamManagement = () => {
   const { getAccessTokenSilently } = useAuth0();
   const [roles, setRoles] = useState<WorshipRole[]>([]);
   const [members, setMembers] = useState<MemberRoleState[]>([]);
   const [teams, setTeams] = useState<WorshipTeam[]>([]);
   const [teamMembers, setTeamMembers] = useState<WorshipTeamMember[]>([]);
+  const [teamMemberDrafts, setTeamMemberDrafts] = useState<TeamMemberDraft[]>([]);
+  const [isTeamMembersExpanded, setIsTeamMembersExpanded] = useState(false);
+  const [savingTeamMembers, setSavingTeamMembers] = useState(false);
+  const [teamMembersError, setTeamMembersError] = useState<string | null>(null);
+  const [teamMemberFilter, setTeamMemberFilter] = useState<{
+    team_id: string;
+    member_name: string;
+    role_name: string;
+  }>({ team_id: '', member_name: '', role_name: '' });
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -35,7 +59,14 @@ const TeamManagement = () => {
 
   const fetchData = async () => {
     setLoading(true);
-    await Promise.all([fetchRoles(), fetchMembers(), fetchTeams(), fetchTeamMembers()]);
+    await fetchRoles();
+    await fetchMembers();
+    await fetchTeams();
+    await fetchTeamMembers(
+      teamMemberFilter.team_id,
+      teamMemberFilter.member_name,
+      teamMemberFilter.role_name
+    );
     setLoading(false);
   };
 
@@ -267,34 +298,190 @@ const TeamManagement = () => {
     }
   };
 
-  const fetchTeamMembers = async () => {
+  const fetchTeamMembers = async (
+    team_id?: string | number,
+    member_name?: string,
+    role_name?: string
+  ) => {
     try {
-      const result = await getWorshipTeamMembers();
+      const result = await getWorshipTeamMembers(
+        team_id != null && team_id !== '' ? Number(team_id) : undefined,
+        member_name,
+        role_name
+      );
       if (result.success) {
-        setTeamMembers(result.data.worshipTeamMember);
+        const raw =
+          (result.data as any).teamMembers ??
+          (result.data as any).worshipTeamMember ??
+          (Array.isArray(result.data) ? result.data : []);
+        const list: WorshipTeamMember[] = Array.isArray(raw) ? raw : [];
+        setTeamMembers(list);
+        setTeamMemberDrafts(list.map((tm) => {
+          const teamId = (tm as any).worship_team_id !== undefined && (tm as any).worship_team_id !== null
+            ? (tm as any).worship_team_id
+            : tm.team_id ?? null;
+          const memberId = (tm as any).worship_member_id !== undefined && (tm as any).worship_member_id !== null
+            ? (tm as any).worship_member_id
+            : tm.member_id ?? null;
+          const roleId = (tm as any).worship_role_id !== undefined && (tm as any).worship_role_id !== null
+            ? (tm as any).worship_role_id
+            : tm.role_id ?? null;
+          return {
+            id: tm.id,
+            team_id: teamId ?? 0,
+            member_id: memberId ?? 0,
+            role_id: roleId,
+            teamName: tm.team_name ?? '',
+            memberName: tm.member_name ?? '',
+            originalTeamId: teamId ?? 0,
+            originalMemberId: memberId ?? 0,
+            originalRoleId: roleId,
+          };
+        }));
       } else {
         setError(result.error.message);
+        setTeamMembersError(result.error.message);
       }
     } catch (err) {
       setError('An unexpected error occurred while fetching team members.');
+      setTeamMembersError('Failed to fetch team members');
       console.error(err);
     }
   };
 
-  const handleDeleteTeamMember = async (id: number, memberName: string) => {
-    if (!window.confirm(`Are you sure you want to remove "${memberName}" from the team? This action cannot be undone.`)) {
+  const normalizeId = (id: string | number | null | undefined): number | null => {
+    if (id === null || id === undefined || id === '') return null;
+    const parsed = Number(id);
+    return Number.isNaN(parsed) ? null : parsed;
+  };
+
+  const getTeamName = (teamId: number) => teams.find(team => team.id === teamId)?.name ?? '—';
+  const getMemberName = (memberId: number) => members.find(member => member.id === memberId)?.name ?? '—';
+
+  const handleAddTeamMember = () => {
+    setTeamMemberDrafts(prev => [
+      {
+        id: Date.now() * -1 - 1,
+        team_id: 0,
+        member_id: 0,
+        role_id: null,
+        teamName: '',
+        memberName: '',
+        originalTeamId: 0,
+        originalMemberId: 0,
+        originalRoleId: null,
+        isNew: true,
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleTeamMemberSelectionChange = (
+    id: number,
+    field: 'team_id' | 'member_id',
+    value: string
+  ) => {
+    const parsedId = normalizeId(value);
+    setTeamMemberDrafts(prev =>
+      prev.map(teamMember => {
+        if (teamMember.id !== id) return teamMember;
+        const next = { ...teamMember, [field]: parsedId ?? 0 };
+        if (field === 'team_id') next.teamName = getTeamName(parsedId ?? 0);
+        else next.memberName = getMemberName(parsedId ?? 0);
+        return next;
+      })
+    );
+  };
+
+  const handleTeamMemberRoleChange = (id: number, value: string) => {
+    setTeamMemberDrafts(prev =>
+      prev.map(teamMember =>
+        teamMember.id === id ? { ...teamMember, role_id: normalizeId(value) } : teamMember
+      )
+    );
+  };
+
+  const handleTeamMemberFilterChange = (field: 'team_id' | 'member_name' | 'role_name', value: string) => {
+    const nextFilter = { ...teamMemberFilter, [field]: value };
+    setTeamMemberFilter(nextFilter);
+    // Debounce: refetch after user stops typing/selecting
+    clearTimeout((window as any).__teamMemberFilterTimer);
+    (window as any).__teamMemberFilterTimer = setTimeout(async () => {
+      await fetchTeamMembers(nextFilter.team_id, nextFilter.member_name, nextFilter.role_name);
+    }, 300);
+  };
+
+  const handleClearTeamMemberFilters = async () => {
+    setTeamMemberFilter({ team_id: '', member_name: '', role_name: '' });
+    await fetchTeamMembers('', '', '');
+  };
+
+  const handleDeleteTeamMemberRow = (draft: TeamMemberDraft) => {
+    if (draft.isNew) {
+      setTeamMemberDrafts(prev => prev.filter(teamMember => teamMember.id !== draft.id));
       return;
     }
+    setTeamMemberDrafts(prev =>
+      prev.map(teamMember =>
+        teamMember.id === draft.id ? { ...teamMember, isDeleted: true } : teamMember
+      )
+    );
+  };
+
+  const handleSaveTeamMembers = async () => {
+    const toCreate = teamMemberDrafts.filter(draft => draft.isNew);
+    const toUpdate = teamMemberDrafts.filter(
+      draft => !draft.isNew && !draft.isDeleted && draft.team_id > 0 && draft.member_id > 0 &&
+        (draft.team_id !== draft.originalTeamId || draft.member_id !== draft.originalMemberId || draft.role_id !== draft.originalRoleId)
+    );
+    const toDelete = teamMemberDrafts.filter(draft => draft.isDeleted);
+
+    if (
+      (toCreate.length === 0 || toCreate.some(draft => !draft.team_id || !draft.member_id)) &&
+      toUpdate.length === 0 &&
+      toDelete.length === 0
+    ) {
+      await handleClearTeamMemberFilters();
+      setIsTeamMembersExpanded(false);
+      return;
+    }
+
+    if (toCreate.some(draft => !draft.team_id || !draft.member_id)) {
+      await handleClearTeamMemberFilters();
+      setTeamMembersError('Please select both a team and a member for every new row.');
+      return;
+    }
+
+    setSavingTeamMembers(true);
+    setTeamMembersError(null);
     try {
-      const result = await deleteWorshipTeamMember(id);
-      if (result.success) {
-        fetchTeamMembers();
+      const promises = [
+        ...toCreate.map(draft =>
+          createWorshipTeamMember({ team_id: draft.team_id, member_id: draft.member_id, role_id: draft.role_id })
+        ),
+        ...toUpdate.map(draft =>
+          updateWorshipTeamMember(draft.id, {
+            team_id: draft.team_id,
+            member_id: draft.member_id,
+            role_id: draft.role_id,
+          })
+        ),
+        ...toDelete.map(draft => deleteWorshipTeamMember(draft.id)),
+      ];
+
+      const results = await Promise.all(promises);
+      const failed = results.filter(result => !result.success);
+      if (failed.length > 0) {
+        setTeamMembersError(`Failed to save ${failed.length} team member(s)`);
       } else {
-        setError(result.error.message);
+        await handleClearTeamMemberFilters();
+        setIsTeamMembersExpanded(false);
       }
     } catch (err) {
-      setError('Failed to delete team member.');
+      setTeamMembersError('Failed to save team members');
       console.error(err);
+    } finally {
+      setSavingTeamMembers(false);
     }
   };
 
@@ -626,17 +813,48 @@ const TeamManagement = () => {
         )}
       </section>
       
-      <section className="team-members-section">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginTop: '1.5rem' }}>
+      <section className="team-members-section" style={{ marginTop: '1.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <h3 style={{ margin: 0 }}>Worship Team Members:</h3>
+          <button
+            className="btn-secondary"
+            style={{ padding: '0.25rem 0.75rem', fontSize: '0.9rem' }}
+            onClick={() => {
+              if (isTeamMembersExpanded &&
+                (teamMemberFilter.team_id || teamMemberFilter.member_name || teamMemberFilter.role_name)) {
+                handleClearTeamMemberFilters();
+              }
+              setIsTeamMembersExpanded(!isTeamMembersExpanded);
+            }}
+          >
+            {isTeamMembersExpanded ? 'Collapse' : 'Expand'}
+          </button>
+          {isTeamMembersExpanded && (
+            <>
+              <button
+                className="btn-secondary"
+                style={{ padding: '0.25rem 0.75rem', fontSize: '0.9rem' }}
+                onClick={handleAddTeamMember}
+                disabled={savingTeamMembers || loading}
+              >
+                Add
+              </button>
+              <button
+                className="btn-primary"
+                style={{ padding: '0.25rem 0.75rem', fontSize: '0.9rem' }}
+                onClick={handleSaveTeamMembers}
+                disabled={savingTeamMembers || loading}
+              >
+                {savingTeamMembers ? 'Saving...' : 'Save Changes'}
+              </button>
+            </>
+          )}
         </div>
-        {loading ? (
-          <span>Loading team members...</span>
-        ) : error ? (
-          <span className="error-message">Error: {error}</span>
-        ) : (
+
+        {isTeamMembersExpanded ? (
           <div style={{ marginTop: '0.5rem', overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '0.5rem' }}>
+            {teamMembersError && <p className="error-message">{teamMembersError}</p>}
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid #333' }}>
                   <th>Team</th>
@@ -644,43 +862,150 @@ const TeamManagement = () => {
                   <th>Role</th>
                   <th>Action</th>
                 </tr>
+                <tr style={{ borderBottom: '2px solid #333' }}>
+                  <td>
+                    <select
+                      className="member-role-select"
+                      style={{ width: '100%', boxSizing: 'border-box' }}
+                      value={teamMemberFilter.team_id}
+                      onChange={(e) => handleTeamMemberFilterChange('team_id', e.target.value)}
+                    >
+                      <option value="">-- All teams --</option>
+                      {teams.map(team => (
+                        <option key={team.id} value={team.id}>
+                          {team.name}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <input
+                      className="member-role-select"
+                      style={{ width: '100%', boxSizing: 'border-box' }}
+                      type="text"
+                      placeholder="Filter by member name..."
+                      value={teamMemberFilter.member_name}
+                      onChange={(e) => handleTeamMemberFilterChange('member_name', e.target.value)}
+                    />
+                  </td>
+                  <td>
+                    <input
+                      className="member-role-select"
+                      style={{ width: '100%', boxSizing: 'border-box' }}
+                      type="text"
+                      placeholder="Filter by role name..."
+                      value={teamMemberFilter.role_name}
+                      onChange={(e) => handleTeamMemberFilterChange('role_name', e.target.value)}
+                    />
+                  </td>
+                  <td></td>
+                </tr>
               </thead>
               <tbody>
-                {teamMembers.length === 0 ? (
+                {teamMemberDrafts.length === 0 ? (
                   <tr>
-                    <td colSpan={4}>
-                      No team members found.
-                    </td>
+                    <td colSpan={4}>No team members found.</td>
                   </tr>
                 ) : (
-                  teamMembers.map((tm) => {
-                    return (
-                      <tr key={tm.id} style={{ borderBottom: '1px solid #333' }}>
-                        <td>{tm.team_name || '—'}</td>
-                        <td>{tm.member_name || '—'}</td>
-                        <td>{tm.role_id ?? '—'}</td>
-                        <td style={{ padding: '0.75rem', textAlign: 'center' }}>
-                          <button
-                            className="btn-secondary"
-                            style={{
-                              padding: '0.25rem 0.6rem',
-                              fontSize: '0.85rem',
-                              color: '#ff6b6b',
-                              background: 'transparent',
-                              border: '1px solid #ff6b6b',
-                              cursor: 'pointer',
-                            }}
-                            onClick={() => handleDeleteTeamMember(tm.id, tm.member_name || 'this member')}
-                          >
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })
+                  teamMemberDrafts.map(draft => (
+                    <tr key={draft.id} style={{ borderBottom: '1px solid #333' }}>
+                      <td>
+                        <select
+                          className="member-role-select"
+                          aria-label={`Team for row ${draft.id}`}
+                          value={draft.team_id || ''}
+                          disabled={savingTeamMembers}
+                          onChange={(e) => handleTeamMemberSelectionChange(draft.id, 'team_id', e.target.value)}
+                        >
+                          <option value="">-- Select team --</option>
+                          {teams.map(team => (
+                            <option key={team.id} value={team.id}>
+                              {team.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <select
+                          className="member-role-select"
+                          aria-label={`Member for row ${draft.id}`}
+                          value={draft.member_id || ''}
+                          disabled={savingTeamMembers}
+                          onChange={(e) => handleTeamMemberSelectionChange(draft.id, 'member_id', e.target.value)}
+                        >
+                          <option value="">-- Select member --</option>
+                          {members.map(member => (
+                            <option key={member.id} value={member.id}>
+                              {member.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <select
+                          className="member-role-select"
+                          aria-label={`Role for row ${draft.id}`}
+                          value={draft.role_id ?? ''}
+                          disabled={savingTeamMembers}
+                          onChange={(e) => handleTeamMemberRoleChange(draft.id, e.target.value)}
+                        >
+                          <option value="">-- No role --</option>
+                          {roles.map(role => (
+                            <option key={role.id} value={role.id}>
+                              {role.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td style={{ padding: '0.75rem', textAlign: 'center' }}>
+                        <button
+                          className="delete-member-btn"
+                          onClick={() => handleDeleteTeamMemberRow(draft)}
+                          disabled={savingTeamMembers}
+                          title="Delete team member"
+                          aria-label={`Delete team member row ${draft.id}`}
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>
+          </div>
+        ) : (
+          <div style={{ marginTop: '0.5rem', textAlign: 'left' }}>
+            {loading ? (
+              <span>Loading team members...</span>
+            ) : teamMembersError ? (
+              <span className="error-message">Error: {teamMembersError}</span>
+            ) : teamMembers.length === 0 ? (
+              <span>No team members found.</span>
+            ) : (
+              <>
+                {(() => {
+                  const teamMemberMap = new Map<string, string[]>();
+                  teamMembers.forEach((tm) => {
+                    const teamName =
+                      tm.team_name ?? getTeamName(tm.team_id) ?? 'Unknown Team';
+                    const memberName =
+                      tm.member_name ?? getMemberName(tm.member_id) ?? 'Unknown Member';
+                    if (!teamMemberMap.has(teamName)) {
+                      teamMemberMap.set(teamName, []);
+                    }
+                    teamMemberMap.get(teamName)!.push(memberName);
+                  });
+                  return Array.from(teamMemberMap.entries()).map(
+                    ([teamName, members]) => (
+                      <div key={teamName} style={{ marginBottom: '0.25rem' }}>
+                        {teamName}: {members.join(', ')}
+                      </div>
+                    )
+                  );
+                })()}
+              </>
+            )}
           </div>
         )}
       </section>
