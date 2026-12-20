@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
-import { getWorshipRoles, getWorshipMembers, getWorshipTeams, getWorshipTeamMembers, deleteWorshipTeamMember, deleteWorshipMember, updateWorshipMember, createWorshipMember, WorshipRole, WorshipMember, WorshipTeam, WorshipTeamMember, setAccessTokenProvider } from '../services/api';
-import EditTeamsModal from '../components/EditTeamsModal';
+import { getWorshipRoles, getWorshipMembers, getWorshipTeams, getWorshipTeamMembers, deleteWorshipTeamMember, deleteWorshipMember, updateWorshipMember, createWorshipMember, WorshipRole, WorshipMember, WorshipTeam, WorshipTeamMember, setAccessTokenProvider, createWorshipTeam, updateWorshipTeam, deleteWorshipTeam, createWorshipRole, updateWorshipRole, deleteWorshipRole } from '../services/api';
 import '../components/AddWorshipModal.css';
 
 interface MemberRoleState {
@@ -27,7 +26,6 @@ const TeamManagement = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [isTeamEditModalOpen, setIsTeamEditModalOpen] = useState(false);
   const [isMembersExpanded, setIsMembersExpanded] = useState(false);
 
   useEffect(() => {
@@ -46,6 +44,11 @@ const TeamManagement = () => {
   const [originalRoles, setOriginalRoles] = useState<WorshipRole[]>([]);
   const [savingRoles, setSavingRoles] = useState(false);
   const [rolesError, setRolesError] = useState<string | null>(null);
+  const [isTeamsExpanded, setIsTeamsExpanded] = useState(false);
+  const [teamsToEdit, setTeamsToEdit] = useState<WorshipTeam[]>([]);
+  const [originalTeams, setOriginalTeams] = useState<WorshipTeam[]>([]);
+  const [savingTeams, setSavingTeams] = useState(false);
+  const [teamsError, setTeamsError] = useState<string | null>(null);
 
   const fetchRoles = async () => {
     try {
@@ -173,12 +176,94 @@ const TeamManagement = () => {
       if (result.success) {
         const teamList = result.data.teams || (result.data as any).worshipTeam || (Array.isArray(result.data) ? result.data : []);
         setTeams(teamList);
+        setTeamsToEdit(JSON.parse(JSON.stringify(teamList)));
+        setOriginalTeams(JSON.parse(JSON.stringify(teamList)));
+        return teamList;
       } else {
         setError(result.error.message);
+        setTeamsError(result.error.message);
       }
     } catch (err) {
       setError('An unexpected error occurred while fetching teams.');
+      setTeamsError('Failed to fetch teams');
       console.error(err);
+    }
+    return [];
+  };
+
+  const handleAddTeam = () => {
+    setTeamsToEdit(prevTeams => [
+      { id: Date.now() * -1, name: '' }, // Use negative ID based on timestamp for uniqueness
+      ...prevTeams,
+    ]);
+  };
+
+  const handleTeamNameChange = (id: number, newName: string) => {
+    setTeamsToEdit(prevTeams =>
+      prevTeams.map(team => (team.id === id ? { ...team, name: newName } : team))
+    );
+  };
+
+  const handleDeleteTeam = async (id: number) => {
+    if (id < 0) {
+      setTeamsToEdit(prevTeams => prevTeams.filter(team => team.id !== id));
+      return;
+    }
+
+    if (!window.confirm('Are you sure you want to delete this team? This action cannot be undone.')) {
+      return;
+    }
+
+    setSavingTeams(true);
+    try {
+      const result = await deleteWorshipTeam(id);
+      if (result.success) {
+        await fetchTeams();
+      } else {
+        setTeamsError(result.error.message);
+      }
+    } catch (err) {
+      setTeamsError('Failed to delete team');
+      console.error(err);
+    } finally {
+      setSavingTeams(false);
+    }
+  };
+
+  const handleSaveTeams = async () => {
+    const newTeams = teamsToEdit.filter(team => team.id < 0 && team.name.trim() !== '');
+    const changedTeams = teamsToEdit.filter(team => {
+      if (team.id < 0) return false;
+      const original = originalTeams.find(t => t.id === team.id);
+      return original !== undefined && original.name !== team.name;
+    });
+
+    if (newTeams.length === 0 && changedTeams.length === 0) {
+      setIsTeamsExpanded(false);
+      return;
+    }
+
+    setSavingTeams(true);
+    setTeamsError(null);
+    try {
+      const savePromises = [
+        ...newTeams.map(team => createWorshipTeam({ name: team.name.trim() })),
+        ...changedTeams.map(team => updateWorshipTeam(team.id, { name: team.name })),
+      ];
+      const results = await Promise.all(savePromises);
+
+      const failed = results.filter(r => !r.success);
+      if (failed.length > 0) {
+        setTeamsError(`Failed to save ${failed.length} team(s)`);
+      } else {
+        await fetchTeams();
+        setIsTeamsExpanded(false);
+      }
+    } catch (err) {
+      setTeamsError('Failed to save teams');
+      console.error(err);
+    } finally {
+      setSavingTeams(false);
     }
   };
 
@@ -473,27 +558,72 @@ const TeamManagement = () => {
       <section className="teams-section">
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <h3 style={{ margin: 0 }}>Worship Teams:</h3>
-          {loading ? (
-            <span>Loading teams...</span>
-          ) : error ? (
-            <span className="error-message">Error: {error}</span>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span>
-                {teams.length === 0
-                  ? 'No teams found.'
-                  : teams.map(team => team.name).join(', ')}
-              </span>
+          <button
+            className="btn-secondary"
+            style={{ padding: '0.25rem 0.75rem', fontSize: '0.9rem' }}
+            onClick={() => setIsTeamsExpanded(!isTeamsExpanded)}
+          >
+            {isTeamsExpanded ? 'Collapse' : 'Expand'}
+          </button>
+          {isTeamsExpanded && (
+            <>
               <button
                 className="btn-secondary"
                 style={{ padding: '0.25rem 0.75rem', fontSize: '0.9rem' }}
-                onClick={() => setIsTeamEditModalOpen(true)}
+                onClick={handleAddTeam}
+                disabled={savingTeams || loading}
               >
-                Edit
+                Add
               </button>
-            </div>
+              <button
+                className="btn-primary"
+                style={{ padding: '0.25rem 0.75rem', fontSize: '0.9rem' }}
+                onClick={handleSaveTeams}
+                disabled={savingTeams || loading}
+              >
+                {savingTeams ? 'Saving...' : 'Save Changes'}
+              </button>
+            </>
           )}
         </div>
+
+        {isTeamsExpanded ? (
+          <div className="roles-edit-list" style={{ marginTop: '0.5rem' }}>
+            {teamsError && <p className="error-message">{teamsError}</p>}
+            {teamsToEdit.map((team) => (
+              <div key={team.id} className="role-edit-row" style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                <input
+                  className="role-input"
+                  type="text"
+                  value={team.name}
+                  onChange={(e) => handleTeamNameChange(team.id, e.target.value)}
+                  placeholder="Team Name"
+                  disabled={savingTeams}
+                />
+                <button
+                  className="delete-role-btn"
+                  onClick={() => handleDeleteTeam(team.id)}
+                  disabled={savingTeams}
+                  title="Delete team"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div style={{ marginTop: '0.5rem', textAlign: 'left' }}>
+            {loading ? (
+              <span>Loading teams...</span>
+            ) : error ? (
+              <span className="error-message">Error: {error}</span>
+            ) : (
+              <span>
+                {teams.length === 0 ? 'No teams found.' : teams.map(team => team.name).join(', ')}
+              </span>
+            )}
+          </div>
+        )}
       </section>
       
       <section className="team-members-section">
@@ -554,12 +684,6 @@ const TeamManagement = () => {
           </div>
         )}
       </section>
-
-      <EditTeamsModal
-        isOpen={isTeamEditModalOpen}
-        onClose={() => setIsTeamEditModalOpen(false)}
-        onSave={fetchData}
-      />
     </div>
   );
 };
