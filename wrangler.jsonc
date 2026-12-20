@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schemas.cloudflare.workers.dev/wrangler.jsonc",
+  "name": "church-worship-fe",
+  "main": "src/worker.ts",
+  "compatibility_date": "2024-11-06",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
