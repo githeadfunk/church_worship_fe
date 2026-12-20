@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { WorshipRole, updateWorshipRole, getWorshipRoles, deleteWorshipRole } from '../services/api';
+import { WorshipRole, updateWorshipRole, createWorshipRole, getWorshipRoles, deleteWorshipRole } from '../services/api';
 import './AddWorshipModal.css'; // Reusing modal styles
 
 interface EditRolesModalProps {
@@ -47,13 +47,26 @@ const EditRolesModal: React.FC<EditRolesModalProps> = ({ isOpen, onClose, onSave
     );
   };
 
+  const handleAddRole = () => {
+    // New roles are tracked with negative ids so they can be distinguished
+    // from roles that already exist on the server.
+    setRoles(prevRoles => [
+      ...prevRoles,
+      { id: -(prevRoles.length + 1), name: '' },
+    ]);
+  };
+
   const handleSave = async () => {
+    // New rows without a name are discarded - they are not created and do
+    // not block saving any changed existing roles.
+    const newRoles = roles.filter(role => role.id < 0 && role.name.trim() !== '');
     const changedRoles = roles.filter(role => {
+      if (role.id < 0) return false;
       const original = originalRoles.find(r => r.id === role.id);
-      return !original || original.name !== role.name;
+      return original !== undefined && original.name !== role.name;
     });
 
-    if (changedRoles.length === 0) {
+    if (newRoles.length === 0 && changedRoles.length === 0) {
       onClose();
       return;
     }
@@ -61,9 +74,11 @@ const EditRolesModal: React.FC<EditRolesModalProps> = ({ isOpen, onClose, onSave
     setSaving(true);
     setError(null);
     try {
-      // Save each changed role sequentially or in parallel.
-      // For simplicity, we'll do them in parallel and wait for all to complete.
-      const savePromises = changedRoles.map(role => updateWorshipRole(role.id, { name: role.name }));
+      // Create new roles and update changed roles in parallel.
+      const savePromises = [
+        ...newRoles.map(role => createWorshipRole({ name: role.name.trim() })),
+        ...changedRoles.map(role => updateWorshipRole(role.id, { name: role.name })),
+      ];
       const results = await Promise.all(savePromises);
 
       const failed = results.filter(r => !r.success);
@@ -82,6 +97,12 @@ const EditRolesModal: React.FC<EditRolesModalProps> = ({ isOpen, onClose, onSave
   };
 
   const handleDeleteRole = async (id: number) => {
+    if (id < 0) {
+      // Role was only added locally (not saved yet) - just remove it from the list.
+      setRoles(prevRoles => prevRoles.filter(role => role.id !== id));
+      return;
+    }
+
     if (!window.confirm('Are you sure you want to delete this role? This action cannot be undone.')) {
       return;
     }
@@ -126,6 +147,7 @@ const EditRolesModal: React.FC<EditRolesModalProps> = ({ isOpen, onClose, onSave
                   value={role.name}
                   onChange={(e) => handleRoleNameChange(role.id, e.target.value)}
                   placeholder="Role Name"
+                  autoFocus={role.id < 0}
                 />
                 <button
                   className="delete-role-btn"
@@ -140,6 +162,9 @@ const EditRolesModal: React.FC<EditRolesModalProps> = ({ isOpen, onClose, onSave
           </div>
         )}
         <div className="modal-actions">
+          <button className="btn-secondary" onClick={handleAddRole} disabled={saving || loading}>
+            Add
+          </button>
           <button className="btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
           <button className="btn-primary" onClick={handleSave} disabled={saving || loading}>
             {saving ? 'Saving...' : 'Save Changes'}
