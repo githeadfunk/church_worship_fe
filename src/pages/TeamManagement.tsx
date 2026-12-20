@@ -627,24 +627,24 @@ const TeamManagement = () => {
         </div>
 
         {isRolesExpanded ? (
-          <div style={{ marginTop: '0.5rem', overflowX: 'auto' }}>
+          <div style={{ marginTop: '0.5rem', overflowX: 'auto', maxHeight: '60vh', overflowY: 'auto', border: '1px solid #e0e0e0', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)', backgroundColor: '#fff' }}>
             {rolesError && <p className="error-message">{rolesError}</p>}
-            <table style={{ width: '100%', maxWidth: '600px', margin: '0 auto', borderCollapse: 'collapse' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid #333' }}>
-                  <th style={{ textAlign: 'left', padding: '0.5rem' }}>Role Name</th>
-                  <th style={{ textAlign: 'center', padding: '0.5rem' }}>Action</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Role Name</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {rolesToEdit.length === 0 ? (
                   <tr>
-                    <td colSpan={2} style={{ padding: '0.5rem', textAlign: 'center' }}>No roles found.</td>
+                    <td colSpan={2} style={{ padding: '0.75rem', textAlign: 'left', color: '#666' }}>No roles found.</td>
                   </tr>
                 ) : (
-                  rolesToEdit.map((role) => (
-                    <tr key={role.id} style={{ borderBottom: '1px solid #333' }}>
-                      <td style={{ padding: '0.5rem' }}>
+                  rolesToEdit.map((role, index) => (
+                    <tr key={role.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: index % 2 === 0 ? '#ffffff' : '#fafafa' }}>
+                      <td style={{ padding: '0.75rem' }}>
                         <input
                           className="member-role-select"
                           type="text"
@@ -656,7 +656,7 @@ const TeamManagement = () => {
                           aria-label={`Role name for row ${role.id}`}
                         />
                       </td>
-                      <td style={{ padding: '0.75rem', textAlign: 'center' }}>
+                      <td style={{ padding: '0.75rem', textAlign: 'left' }}>
                         <button
                           className="delete-role-btn"
                           onClick={() => handleDeleteRole(role.id)}
@@ -735,14 +735,14 @@ const TeamManagement = () => {
             {loading ? (
               <span style={{ marginTop: '0.5rem', display: 'block' }}>Loading members...</span>
             ) : (
-              <div style={{ marginTop: '0.5rem', overflowX: 'auto' }}>
+              <div style={{ marginTop: '0.5rem', overflowX: 'auto', maxHeight: '60vh', overflowY: 'auto', border: '1px solid #e0e0e0', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)', backgroundColor: '#fff' }}>
                 {error && <p className="error-message">Error: {error}</p>}
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid #333' }}>
-                      <th style={{ textAlign: 'left', padding: '0.5rem' }}>Name</th>
-                      <th style={{ textAlign: 'left', padding: '0.5rem' }}>Role</th>
-                      <th style={{ textAlign: 'center', padding: '0.5rem' }}>Action</th>
+                      <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Name</th>
+                      <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Role</th>
+                      <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Action</th>
                     </tr>
                     <tr style={{ borderBottom: '2px solid #333' }}>
                       <td>
@@ -771,12 +771,12 @@ const TeamManagement = () => {
                   <tbody>
                     {members.length === 0 ? (
                       <tr>
-                        <td colSpan={3} style={{ padding: '0.5rem', textAlign: 'center' }}>No members found.</td>
+                        <td colSpan={3} style={{ padding: '0.75rem', textAlign: 'left', color: '#666' }}>No members found.</td>
                       </tr>
                     ) : (
-                      members.map(member => (
-                        <tr key={member.id} style={{ borderBottom: '1px solid #333' }}>
-                          <td style={{ padding: '0.5rem' }}>
+                      members.map((member, index) => (
+                        <tr key={member.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: index % 2 === 0 ? '#ffffff' : '#fafafa' }}>
+                          <td style={{ padding: '0.75rem' }}>
                             <input
                               className="member-edit-input"
                               value={member.name}
@@ -786,7 +786,7 @@ const TeamManagement = () => {
                               style={{ width: '100%', boxSizing: 'border-box' }}
                             />
                           </td>
-                          <td style={{ padding: '0.5rem' }}>
+                          <td style={{ padding: '0.75rem' }}>
                             <select
                               className="member-role-select"
                               aria-label={`Role for ${member.name}`}
@@ -803,7 +803,7 @@ const TeamManagement = () => {
                               ))}
                             </select>
                           </td>
-                          <td style={{ padding: '0.75rem', textAlign: 'center' }}>
+                          <td style={{ padding: '0.75rem', textAlign: 'left' }}>
                             <button
                               className="delete-member-btn"
                               onClick={() => handleDeleteMember(member)}
@@ -858,24 +858,24 @@ const TeamManagement = () => {
         </div>
 
         {isTeamsExpanded ? (
-          <div style={{ marginTop: '0.5rem', overflowX: 'auto' }}>
+          <div style={{ marginTop: '0.5rem', overflowX: 'auto', maxHeight: '60vh', overflowY: 'auto', border: '1px solid #e0e0e0', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)', backgroundColor: '#fff' }}>
             {teamsError && <p className="error-message">{teamsError}</p>}
-            <table style={{ width: '100%', maxWidth: '600px', margin: '0 auto', borderCollapse: 'collapse' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid #333' }}>
-                  <th style={{ textAlign: 'left', padding: '0.5rem' }}>Team Name</th>
-                  <th style={{ textAlign: 'center', padding: '0.5rem' }}>Action</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Team Name</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {teamsToEdit.length === 0 ? (
                   <tr>
-                    <td colSpan={2} style={{ padding: '0.5rem', textAlign: 'center' }}>No teams found.</td>
+                    <td colSpan={2} style={{ padding: '0.75rem', textAlign: 'left', color: '#666' }}>No teams found.</td>
                   </tr>
                 ) : (
-                  teamsToEdit.map((team) => (
-                    <tr key={team.id} style={{ borderBottom: '1px solid #333' }}>
-                      <td style={{ padding: '0.5rem' }}>
+                  teamsToEdit.map((team, index) => (
+                    <tr key={team.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: index % 2 === 0 ? '#ffffff' : '#fafafa' }}>
+                      <td style={{ padding: '0.75rem' }}>
                         <input
                           className="member-role-select"
                           type="text"
@@ -887,7 +887,7 @@ const TeamManagement = () => {
                           aria-label={`Team name for row ${team.id}`}
                         />
                       </td>
-                      <td style={{ padding: '0.75rem', textAlign: 'center' }}>
+                      <td style={{ padding: '0.75rem', textAlign: 'left' }}>
                         <button
                           className="delete-role-btn"
                           onClick={() => handleDeleteTeam(team.id)}
@@ -958,15 +958,15 @@ const TeamManagement = () => {
         </div>
 
         {isTeamMembersExpanded ? (
-          <div style={{ marginTop: '0.5rem', overflowX: 'auto' }}>
+          <div style={{ marginTop: '0.5rem', overflowX: 'auto', maxHeight: '60vh', overflowY: 'auto', border: '1px solid #e0e0e0', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)', backgroundColor: '#fff' }}>
             {teamMembersError && <p className="error-message">{teamMembersError}</p>}
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid #333' }}>
-                  <th>Team</th>
-                  <th>Member</th>
-                  <th>Role</th>
-                  <th>Action</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Team</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Member</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Role</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Action</th>
                 </tr>
                 <tr style={{ borderBottom: '2px solid #333' }}>
                   <td>
@@ -1010,12 +1010,12 @@ const TeamManagement = () => {
               <tbody>
                 {teamMemberDrafts.length === 0 ? (
                   <tr>
-                    <td colSpan={4}>No team members found.</td>
+                    <td colSpan={4} style={{ padding: '0.75rem', textAlign: 'left', color: '#666' }}>No team members found.</td>
                   </tr>
                 ) : (
-                  teamMemberDrafts.map(draft => (
-                    <tr key={draft.id} style={{ borderBottom: '1px solid #333' }}>
-                      <td>
+                  teamMemberDrafts.map((draft, index) => (
+                    <tr key={draft.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: index % 2 === 0 ? '#ffffff' : '#fafafa' }}>
+                      <td style={{ padding: '0.75rem' }}>
                         <select
                           className="member-role-select"
                           aria-label={`Team for row ${draft.id}`}
@@ -1031,7 +1031,7 @@ const TeamManagement = () => {
                           ))}
                         </select>
                       </td>
-                      <td>
+                      <td style={{ padding: '0.75rem' }}>
                         <select
                           className="member-role-select"
                           aria-label={`Member for row ${draft.id}`}
@@ -1047,7 +1047,7 @@ const TeamManagement = () => {
                           ))}
                         </select>
                       </td>
-                      <td>
+                      <td style={{ padding: '0.75rem' }}>
                         <select
                           className="member-role-select"
                           aria-label={`Role for row ${draft.id}`}
@@ -1063,7 +1063,7 @@ const TeamManagement = () => {
                           ))}
                         </select>
                       </td>
-                      <td style={{ padding: '0.75rem', textAlign: 'center' }}>
+                      <td style={{ padding: '0.75rem', textAlign: 'left' }}>
                         <button
                           className="delete-member-btn"
                           onClick={() => handleDeleteTeamMemberRow(draft)}
