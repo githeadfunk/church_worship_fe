@@ -594,13 +594,20 @@ const TeamManagement = () => {
     <div className="page team-management-page">
       <h1>Team Management</h1>
 
-      <section className="roles-section">
+      <section className="roles-section" style={{ padding: '1.5rem', backgroundColor: '#f9f9f9', borderRadius: '8px', border: '1px solid #eee', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <h3 style={{ margin: 0 }}>Worship Roles:</h3>
           <button
             className="btn-secondary"
             style={{ padding: '0.25rem 0.75rem', fontSize: '0.9rem' }}
-            onClick={() => setIsRolesExpanded(!isRolesExpanded)}
+            onClick={() => {
+              if (isRolesExpanded) {
+                // Discard unsaved changes by resetting from official roles state
+                setRolesToEdit(JSON.parse(JSON.stringify(roles)));
+                setRolesError(null);
+              }
+              setIsRolesExpanded(!isRolesExpanded);
+            }}
           >
             {isRolesExpanded ? 'Collapse' : 'Expand'}
           </button>
@@ -632,8 +639,8 @@ const TeamManagement = () => {
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid #333' }}>
-                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Role Name</th>
-                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Action</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 1 }}>Role Name</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 1 }}>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -688,13 +695,20 @@ const TeamManagement = () => {
         )}
       </section>
 
-      <section className="members-section" style={{ marginTop: '1.5rem' }}>
+      <section className="members-section" style={{ padding: '1.5rem', backgroundColor: '#f9f9f9', borderRadius: '8px', border: '1px solid #eee', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <h3 style={{ margin: 0 }}>Worship Members:</h3>
           <button
             className="btn-secondary"
             style={{ padding: '0.25rem 0.75rem', fontSize: '0.9rem' }}
-            onClick={() => setIsMembersExpanded(!isMembersExpanded)}
+            onClick={() => {
+              if (isMembersExpanded) {
+                // Reset members state by refetching with current filters
+                fetchMembers(memberFilter.name, memberFilter.role_name);
+                setError(null);
+              }
+              setIsMembersExpanded(!isMembersExpanded);
+            }}
           >
             {isMembersExpanded ? 'Collapse' : 'Expand'}
           </button>
@@ -740,12 +754,12 @@ const TeamManagement = () => {
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid #333' }}>
-                      <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Name</th>
-                      <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Role</th>
-                      <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Action</th>
+                      <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Name</th>
+                      <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Role</th>
+                      <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Action</th>
                     </tr>
                     <tr style={{ borderBottom: '2px solid #333' }}>
-                      <td>
+                      <td style={{ position: 'sticky', top: '2.85rem', backgroundColor: '#fff', zIndex: 1 }}>
                         <input
                           className="member-edit-input"
                           type="text"
@@ -755,7 +769,7 @@ const TeamManagement = () => {
                           style={{ width: '100%', boxSizing: 'border-box' }}
                         />
                       </td>
-                      <td>
+                      <td style={{ position: 'sticky', top: '2.85rem', backgroundColor: '#fff', zIndex: 1 }}>
                         <input
                           className="member-edit-input"
                           type="text"
@@ -765,7 +779,7 @@ const TeamManagement = () => {
                           style={{ width: '100%', boxSizing: 'border-box' }}
                         />
                       </td>
-                      <td></td>
+                      <td style={{ position: 'sticky', top: '2.85rem', backgroundColor: '#fff', zIndex: 1 }}></td>
                     </tr>
                   </thead>
                   <tbody>
@@ -825,13 +839,20 @@ const TeamManagement = () => {
         )}
       </section>
 
-      <section className="teams-section">
+      <section className="teams-section" style={{ padding: '1.5rem', backgroundColor: '#f9f9f9', borderRadius: '8px', border: '1px solid #eee', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <h3 style={{ margin: 0 }}>Worship Teams:</h3>
           <button
             className="btn-secondary"
             style={{ padding: '0.25rem 0.75rem', fontSize: '0.9rem' }}
-            onClick={() => setIsTeamsExpanded(!isTeamsExpanded)}
+            onClick={() => {
+              if (isTeamsExpanded) {
+                // Discard unsaved changes by resetting from official teams state
+                setTeamsToEdit(JSON.parse(JSON.stringify(teams)));
+                setTeamsError(null);
+              }
+              setIsTeamsExpanded(!isTeamsExpanded);
+            }}
           >
             {isTeamsExpanded ? 'Collapse' : 'Expand'}
           </button>
@@ -863,8 +884,8 @@ const TeamManagement = () => {
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid #333' }}>
-                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Team Name</th>
-                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Action</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 1 }}>Team Name</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 1 }}>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -919,16 +940,17 @@ const TeamManagement = () => {
         )}
       </section>
       
-      <section className="team-members-section" style={{ marginTop: '1.5rem' }}>
+      <section className="team-members-section" style={{ padding: '1.5rem', backgroundColor: '#f9f9f9', borderRadius: '8px', border: '1px solid #eee', marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <h3 style={{ margin: 0 }}>Worship Team Members:</h3>
           <button
             className="btn-secondary"
             style={{ padding: '0.25rem 0.75rem', fontSize: '0.9rem' }}
             onClick={() => {
-              if (isTeamMembersExpanded &&
-                (teamMemberFilter.team_id || teamMemberFilter.member_name || teamMemberFilter.role_name)) {
+              if (isTeamMembersExpanded) {
+                // Reset everything on collapse
                 handleClearTeamMemberFilters();
+                setTeamMembersError(null);
               }
               setIsTeamMembersExpanded(!isTeamMembersExpanded);
             }}
@@ -963,13 +985,13 @@ const TeamManagement = () => {
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '2px solid #333' }}>
-                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Team</th>
-                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Member</th>
-                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Role</th>
-                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Action</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Team</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Member</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Role</th>
+                  <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Action</th>
                 </tr>
                 <tr style={{ borderBottom: '2px solid #333' }}>
-                  <td>
+                  <td style={{ position: 'sticky', top: '2.85rem', backgroundColor: '#fff', zIndex: 1 }}>
                     <select
                       className="member-role-select"
                       style={{ width: '100%', boxSizing: 'border-box' }}
@@ -984,7 +1006,7 @@ const TeamManagement = () => {
                       ))}
                     </select>
                   </td>
-                  <td>
+                  <td style={{ position: 'sticky', top: '2.85rem', backgroundColor: '#fff', zIndex: 1 }}>
                     <input
                       className="member-role-select"
                       style={{ width: '100%', boxSizing: 'border-box' }}
@@ -994,7 +1016,7 @@ const TeamManagement = () => {
                       onChange={(e) => handleTeamMemberFilterChange('member_name', e.target.value)}
                     />
                   </td>
-                  <td>
+                  <td style={{ position: 'sticky', top: '2.85rem', backgroundColor: '#fff', zIndex: 1 }}>
                     <input
                       className="member-role-select"
                       style={{ width: '100%', boxSizing: 'border-box' }}
@@ -1004,7 +1026,7 @@ const TeamManagement = () => {
                       onChange={(e) => handleTeamMemberFilterChange('role_name', e.target.value)}
                     />
                   </td>
-                  <td></td>
+                  <td style={{ position: 'sticky', top: '2.85rem', backgroundColor: '#fff', zIndex: 1 }}></td>
                 </tr>
               </thead>
               <tbody>
