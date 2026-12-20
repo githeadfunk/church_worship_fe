@@ -27,3 +27,8 @@ drizzle/*.json
 Thumbs.db
 
 package-lock.json
+
+# Environment files (local overrides only - never commit secrets)
+.env.local
+.env.*.local
+
