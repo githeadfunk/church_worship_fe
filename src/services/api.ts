@@ -288,11 +288,18 @@ export interface WorshipMember {
   updated_at?: string;
 }
 
-/** GET /worship-member - fetches all worship members */
+/** GET /worship-member - fetches all worship members, optionally filtered by name and role */
 export async function getWorshipMembers(
+  name?: string,
+  roleName?: string,
   options?: ApiRequestOptions
 ): Promise<ApiResponse<{ members: WorshipMember[] }>> {
-  return apiGet<{ members: WorshipMember[] }>('/worship-member', options);
+  const params = new URLSearchParams();
+  if (name != null && name !== '') params.set('name', name);
+  if (roleName != null && roleName !== '') params.set('role_name', roleName);
+  const query = params.toString();
+  const path = query ? `/worship-member?${query}` : '/worship-member';
+  return apiGet<{ members: WorshipMember[] }>(path, options);
 }
 
 /** POST /worship-member - creates a new worship member */

@@ -51,6 +51,10 @@ const TeamManagement = () => {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [isMembersExpanded, setIsMembersExpanded] = useState(false);
+  const [memberFilter, setMemberFilter] = useState<{ name: string; role_name: string }>({
+    name: '',
+    role_name: '',
+  });
 
   useEffect(() => {
     setAccessTokenProvider(getAccessTokenSilently);
@@ -60,7 +64,7 @@ const TeamManagement = () => {
   const fetchData = async () => {
     setLoading(true);
     await fetchRoles();
-    await fetchMembers();
+    await fetchMembers(memberFilter.name, memberFilter.role_name);
     await fetchTeams();
     await fetchTeamMembers(
       teamMemberFilter.team_id,
@@ -173,9 +177,12 @@ const TeamManagement = () => {
     }
   };
 
-  const fetchMembers = async () => {
+  const fetchMembers = async (name?: string, roleName?: string) => {
     try {
-      const [membersResult, rolesResult] = await Promise.all([getWorshipMembers(), getWorshipRoles()]);
+      const [membersResult, rolesResult] = await Promise.all([
+        getWorshipMembers(name, roleName),
+        getWorshipRoles(),
+      ]);
       if (membersResult.success && rolesResult.success) {
         const roles = rolesResult.data.roles;
         const mappedMembers: MemberRoleState[] = membersResult.data.members.map((member: WorshipMember) => {
@@ -509,6 +516,16 @@ const TeamManagement = () => {
     );
   };
 
+  const handleMemberFilterChange = (field: 'name' | 'role_name', value: string) => {
+    const nextFilter = { ...memberFilter, [field]: value };
+    setMemberFilter(nextFilter);
+    // Debounce: refetch after user stops typing/selecting
+    clearTimeout((window as any).__memberFilterTimer);
+    (window as any).__memberFilterTimer = setTimeout(async () => {
+      await fetchMembers(nextFilter.name, nextFilter.role_name);
+    }, 300);
+  };
+
   const handleDeleteMember = async (member: MemberRoleState) => {
     if (!window.confirm(`Are you sure you want to delete "${member.name || 'this member'}"? This action cannot be undone.`)) {
       return;
@@ -524,7 +541,7 @@ const TeamManagement = () => {
     try {
       const result = await deleteWorshipMember(member.id);
       if (result.success) {
-        fetchMembers();
+        fetchMembers(memberFilter.name, memberFilter.role_name);
       } else {
         setError(result.error.message);
       }
@@ -561,7 +578,7 @@ const TeamManagement = () => {
       if (failed.length > 0) {
         setError(`Failed to save ${failed.length} member(s)`);
       } else {
-        fetchMembers();
+        fetchMembers(memberFilter.name, memberFilter.role_name);
       }
     } catch (err) {
       setError('Failed to save members');
@@ -610,28 +627,51 @@ const TeamManagement = () => {
         </div>
 
         {isRolesExpanded ? (
-          <div className="roles-edit-list" style={{ marginTop: '0.5rem' }}>
+          <div style={{ marginTop: '0.5rem', overflowX: 'auto' }}>
             {rolesError && <p className="error-message">{rolesError}</p>}
-            {rolesToEdit.map((role) => (
-              <div key={role.id} className="role-edit-row" style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                <input
-                  className="role-input"
-                  type="text"
-                  value={role.name}
-                  onChange={(e) => handleRoleNameChange(role.id, e.target.value)}
-                  placeholder="Role Name"
-                  disabled={savingRoles}
-                />
-                <button
-                  className="delete-role-btn"
-                  onClick={() => handleDeleteRole(role.id)}
-                  disabled={savingRoles}
-                  title="Delete role"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
+            <table style={{ width: '100%', maxWidth: '600px', margin: '0 auto', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ borderBottom: '2px solid #333' }}>
+                  <th style={{ textAlign: 'left', padding: '0.5rem' }}>Role Name</th>
+                  <th style={{ textAlign: 'center', padding: '0.5rem' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rolesToEdit.length === 0 ? (
+                  <tr>
+                    <td colSpan={2} style={{ padding: '0.5rem', textAlign: 'center' }}>No roles found.</td>
+                  </tr>
+                ) : (
+                  rolesToEdit.map((role) => (
+                    <tr key={role.id} style={{ borderBottom: '1px solid #333' }}>
+                      <td style={{ padding: '0.5rem' }}>
+                        <input
+                          className="member-role-select"
+                          type="text"
+                          value={role.name}
+                          onChange={(e) => handleRoleNameChange(role.id, e.target.value)}
+                          placeholder="Role Name"
+                          disabled={savingRoles}
+                          style={{ width: '100%', boxSizing: 'border-box' }}
+                          aria-label={`Role name for row ${role.id}`}
+                        />
+                      </td>
+                      <td style={{ padding: '0.75rem', textAlign: 'center' }}>
+                        <button
+                          className="delete-role-btn"
+                          onClick={() => handleDeleteRole(role.id)}
+                          disabled={savingRoles}
+                          title="Delete role"
+                          aria-label={`Delete role ${role.name}`}
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div style={{ marginTop: '0.5rem', textAlign: 'left' }}>
@@ -694,48 +734,91 @@ const TeamManagement = () => {
           <>
             {loading ? (
               <span style={{ marginTop: '0.5rem', display: 'block' }}>Loading members...</span>
-            ) : error && !members.length ? (
-              <span className="error-message">Error: {error}</span>
             ) : (
-              <div className="members-edit-list" style={{ marginTop: '0.5rem' }}>
-                {members.length === 0 ? (
-                  <p>No members found.</p>
-                ) : (
-                  members.map(member => (
-                    <div key={member.id} className="member-edit-row">
-                      <input
-                        className="member-edit-input"
-                        value={member.name}
-                        disabled={saving}
-                        aria-label={`Name for member ${member.id}`}
-                        onChange={(e) => handleNameChange(member.id, e.target.value)}
-                      />
-                      <select
-                        className="member-role-select"
-                        aria-label={`Role for ${member.name}`}
-                        value={member.roleId ?? ''}
-                        disabled={saving}
-                        onChange={(e) => handleRoleChange(member.id, e.target.value ? Number(e.target.value) : null)}
-                      >
-                        <option value="">-- No role --</option>
-                        {roles.map(role => (
-                          <option key={role.id} value={role.id}>
-                            {role.name}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        className="delete-member-btn"
-                        onClick={() => handleDeleteMember(member)}
-                        disabled={saving}
-                        title="Delete member"
-                        aria-label={`Delete member ${member.name}`}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  ))
-                )}
+              <div style={{ marginTop: '0.5rem', overflowX: 'auto' }}>
+                {error && <p className="error-message">Error: {error}</p>}
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '2px solid #333' }}>
+                      <th style={{ textAlign: 'left', padding: '0.5rem' }}>Name</th>
+                      <th style={{ textAlign: 'left', padding: '0.5rem' }}>Role</th>
+                      <th style={{ textAlign: 'center', padding: '0.5rem' }}>Action</th>
+                    </tr>
+                    <tr style={{ borderBottom: '2px solid #333' }}>
+                      <td>
+                        <input
+                          className="member-edit-input"
+                          type="text"
+                          placeholder="Filter by name..."
+                          value={memberFilter.name}
+                          onChange={(e) => handleMemberFilterChange('name', e.target.value)}
+                          style={{ width: '100%', boxSizing: 'border-box' }}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="member-edit-input"
+                          type="text"
+                          placeholder="Filter by role name..."
+                          value={memberFilter.role_name}
+                          onChange={(e) => handleMemberFilterChange('role_name', e.target.value)}
+                          style={{ width: '100%', boxSizing: 'border-box' }}
+                        />
+                      </td>
+                      <td></td>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {members.length === 0 ? (
+                      <tr>
+                        <td colSpan={3} style={{ padding: '0.5rem', textAlign: 'center' }}>No members found.</td>
+                      </tr>
+                    ) : (
+                      members.map(member => (
+                        <tr key={member.id} style={{ borderBottom: '1px solid #333' }}>
+                          <td style={{ padding: '0.5rem' }}>
+                            <input
+                              className="member-edit-input"
+                              value={member.name}
+                              disabled={saving}
+                              aria-label={`Name for member ${member.id}`}
+                              onChange={(e) => handleNameChange(member.id, e.target.value)}
+                              style={{ width: '100%', boxSizing: 'border-box' }}
+                            />
+                          </td>
+                          <td style={{ padding: '0.5rem' }}>
+                            <select
+                              className="member-role-select"
+                              aria-label={`Role for ${member.name}`}
+                              value={member.roleId ?? ''}
+                              disabled={saving}
+                              onChange={(e) => handleRoleChange(member.id, e.target.value ? Number(e.target.value) : null)}
+                              style={{ width: '100%', boxSizing: 'border-box' }}
+                            >
+                              <option value="">-- No role --</option>
+                              {roles.map(role => (
+                                <option key={role.id} value={role.id}>
+                                  {role.name}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td style={{ padding: '0.75rem', textAlign: 'center' }}>
+                            <button
+                              className="delete-member-btn"
+                              onClick={() => handleDeleteMember(member)}
+                              disabled={saving}
+                              title="Delete member"
+                              aria-label={`Delete member ${member.name}`}
+                            >
+                              ✕
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
             )}
           </>
@@ -775,28 +858,51 @@ const TeamManagement = () => {
         </div>
 
         {isTeamsExpanded ? (
-          <div className="roles-edit-list" style={{ marginTop: '0.5rem' }}>
+          <div style={{ marginTop: '0.5rem', overflowX: 'auto' }}>
             {teamsError && <p className="error-message">{teamsError}</p>}
-            {teamsToEdit.map((team) => (
-              <div key={team.id} className="role-edit-row" style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                <input
-                  className="role-input"
-                  type="text"
-                  value={team.name}
-                  onChange={(e) => handleTeamNameChange(team.id, e.target.value)}
-                  placeholder="Team Name"
-                  disabled={savingTeams}
-                />
-                <button
-                  className="delete-role-btn"
-                  onClick={() => handleDeleteTeam(team.id)}
-                  disabled={savingTeams}
-                  title="Delete team"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
+            <table style={{ width: '100%', maxWidth: '600px', margin: '0 auto', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr style={{ borderBottom: '2px solid #333' }}>
+                  <th style={{ textAlign: 'left', padding: '0.5rem' }}>Team Name</th>
+                  <th style={{ textAlign: 'center', padding: '0.5rem' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {teamsToEdit.length === 0 ? (
+                  <tr>
+                    <td colSpan={2} style={{ padding: '0.5rem', textAlign: 'center' }}>No teams found.</td>
+                  </tr>
+                ) : (
+                  teamsToEdit.map((team) => (
+                    <tr key={team.id} style={{ borderBottom: '1px solid #333' }}>
+                      <td style={{ padding: '0.5rem' }}>
+                        <input
+                          className="member-role-select"
+                          type="text"
+                          value={team.name}
+                          onChange={(e) => handleTeamNameChange(team.id, e.target.value)}
+                          placeholder="Team Name"
+                          disabled={savingTeams}
+                          style={{ width: '100%', boxSizing: 'border-box' }}
+                          aria-label={`Team name for row ${team.id}`}
+                        />
+                      </td>
+                      <td style={{ padding: '0.75rem', textAlign: 'center' }}>
+                        <button
+                          className="delete-role-btn"
+                          onClick={() => handleDeleteTeam(team.id)}
+                          disabled={savingTeams}
+                          title="Delete team"
+                          aria-label={`Delete team ${team.name}`}
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div style={{ marginTop: '0.5rem', textAlign: 'left' }}>
