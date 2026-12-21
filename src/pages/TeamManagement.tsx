@@ -650,7 +650,7 @@ const TeamManagement = () => {
                   </tr>
                 ) : (
                   rolesToEdit.map((role, index) => (
-                    <tr key={role.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: index % 2 === 0 ? '#ffffff' : '#fafafa' }}>
+                    <tr key={role.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: role.id < 0 ? '#c8d0ff' : (index % 2 === 0 ? '#ffffff' : '#fafafa') }}>
                       <td style={{ padding: '0.75rem' }}>
                         <input
                           className="member-role-select"
@@ -789,7 +789,7 @@ const TeamManagement = () => {
                       </tr>
                     ) : (
                       members.map((member, index) => (
-                        <tr key={member.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: index % 2 === 0 ? '#ffffff' : '#fafafa' }}>
+                        <tr key={member.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: member.isNew ? '#c8d0ff' : (index % 2 === 0 ? '#ffffff' : '#fafafa') }}>
                           <td style={{ padding: '0.75rem' }}>
                             <input
                               className="member-edit-input"
@@ -895,7 +895,7 @@ const TeamManagement = () => {
                   </tr>
                 ) : (
                   teamsToEdit.map((team, index) => (
-                    <tr key={team.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: index % 2 === 0 ? '#ffffff' : '#fafafa' }}>
+                    <tr key={team.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: team.id < 0 ? '#c8d0ff' : (index % 2 === 0 ? '#ffffff' : '#fafafa') }}>
                       <td style={{ padding: '0.75rem' }}>
                         <input
                           className="member-role-select"
@@ -1036,7 +1036,7 @@ const TeamManagement = () => {
                   </tr>
                 ) : (
                   teamMemberDrafts.map((draft, index) => (
-                    <tr key={draft.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: index % 2 === 0 ? '#ffffff' : '#fafafa' }}>
+                    <tr key={draft.id} style={{ borderBottom: '1px solid #e0e0e0', backgroundColor: draft.isNew ? '#c8d0ff' : (index % 2 === 0 ? '#ffffff' : '#fafafa') }}>
                       <td style={{ padding: '0.75rem' }}>
                         <select
                           className="member-role-select"
