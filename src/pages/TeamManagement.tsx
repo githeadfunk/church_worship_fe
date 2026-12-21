@@ -758,7 +758,7 @@ const TeamManagement = () => {
                       <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Role</th>
                       <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Action</th>
                     </tr>
-                    <tr style={{ borderBottom: '2px solid #333' }}>
+                    <tr className="table-filter-row" style={{ borderBottom: '2px solid #333' }}>
                       <td style={{ position: 'sticky', top: '2.85rem', backgroundColor: '#fff', zIndex: 1 }}>
                         <input
                           className="member-edit-input"
@@ -990,7 +990,7 @@ const TeamManagement = () => {
                   <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Role</th>
                   <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5', position: 'sticky', top: 0, zIndex: 2 }}>Action</th>
                 </tr>
-                <tr style={{ borderBottom: '2px solid #333' }}>
+                <tr className="table-filter-row" style={{ borderBottom: '2px solid #333' }}>
                   <td style={{ position: 'sticky', top: '2.85rem', backgroundColor: '#fff', zIndex: 1 }}>
                     <select
                       className="member-role-select"

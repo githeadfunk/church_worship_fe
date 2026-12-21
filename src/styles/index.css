@@ -968,19 +968,22 @@ button:focus-visible {
   }
 
   .team-management-page table {
-    min-width: 620px !important;
-    font-size: 13px !important;
+    width: 100% !important;
+    min-width: auto !important;
+    font-size: 12px !important;
     border-collapse: collapse !important;
     color: #213547 !important;
+    table-layout: auto !important;
   }
 
   .team-management-page th,
   .team-management-page td {
-    padding: 0.55rem 0.5rem !important;
-    font-size: 13px !important;
-    white-space: nowrap !important;
+    padding: 0.4rem 0.35rem !important;
+    font-size: 12px !important;
+    white-space: normal !important;
     color: #213547 !important;
     border-bottom: 1px solid #e0e0e0 !important;
+    line-height: 1.3 !important;
   }
 
   .team-management-page input,
@@ -1069,6 +1072,90 @@ button:focus-visible {
   .page h2 {
     font-size: 1.35rem !important;
   }
+
+  /* Hide inline table filters on mobile to save horizontal space */
+  .table-filter-row {
+    display: none !important;
+  }
+
+  /* Team Management tables: fit screen width + wrap on mobile */
+  .team-members-section table,
+  .teams-section table,
+  .members-section table,
+  .roles-section table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    word-wrap: break-word !important;
+  }
+
+  .team-members-section th,
+  .team-members-section td,
+  .teams-section th,
+  .teams-section td,
+  .members-section th,
+  .members-section td,
+  .roles-section th,
+  .roles-section td {
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+    white-space: normal !important;
+    padding: 0.6rem 0.5rem !important;
+    font-size: 0.9rem !important;
+    vertical-align: top !important;
+    min-width: 0 !important;
+  }
+
+  .team-members-section select,
+  .team-members-section input,
+  .teams-section select,
+  .teams-section input,
+  .members-section select,
+  .members-section input,
+  .roles-section input {
+    font-size: 0.9rem !important;
+    padding: 0.5rem 0.5rem !important;
+    min-height: 44px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Give action column enough room for buttons */
+  .team-members-section th:last-child,
+  .team-members-section td:last-child,
+  .teams-section th:last-child,
+  .teams-section td:last-child,
+  .members-section th:last-child,
+  .members-section td:last-child,
+  .roles-section th:last-child,
+  .roles-section td:last-child {
+    width: 14% !important;
+    min-width: 56px !important;
+    white-space: nowrap !important;
+  }
+
+  /* Keep all expanded-section action buttons on one line on mobile */
+  .roles-section > div,
+  .members-section > div,
+  .teams-section > div,
+  .team-members-section > div {
+    flex-wrap: nowrap !important;
+    gap: 0.5rem !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+  }
+
+  .roles-section button,
+  .members-section button,
+  .teams-section button,
+  .team-members-section button {
+    padding: 0.2rem 0.5rem !important;
+    font-size: 0.85rem !important;
+    min-height: 40px !important;
+    min-width: auto !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
 }
 
 /* Extra-small phones (e.g. iPhone SE) */
@@ -1078,8 +1165,5 @@ button:focus-visible {
   }
   .profile-card {
     padding: 0.85rem !important;
-  }
-  .team-management-page table {
-    min-width: 560px !important;
   }
 }
