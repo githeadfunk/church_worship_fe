@@ -8,24 +8,28 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
-    // Attempt to serve the requested asset directly
-    let response = await env.ASSETS.fetch(request);
+    // Only attempt to serve static assets directly for paths under /assets/
+    // or for paths with a file extension (e.g. /favicon.ico, /robots.txt).
+    // For all other paths (SPA routes like /callback, /profile, /), serve
+    // index.html so React Router can handle routing on the client.
+    const isStaticAsset =
+      url.pathname.startsWith("/assets/") || url.pathname.includes(".");
 
-    // If the asset is not found (404) or the asset server issues a redirect
-    // (e.g. directory trailing-slash redirect → 307), and the path looks like
-    // a client-side route (no file extension, not under /assets/), fall back
-    // to index.html so React Router can handle the route on the client.
-    // This is required for Auth0's /callback route to work on Cloudflare.
-    if (
-      (response.status === 404 || (response.status >= 300 && response.status < 400)) &&
-      !url.pathname.startsWith("/assets/") &&
-      !url.pathname.includes(".")
-    ) {
-      response = await env.ASSETS.fetch(
-        new Request(`${new URL(request.url).origin}/index.html`, request)
-      );
+    if (isStaticAsset) {
+      let response = await env.ASSETS.fetch(request);
+
+      // If the asset was not found or redirected, fall back to index.html
+      // (covers Cloudflare's 307 directory redirect for SPA routes).
+      if (response.status === 404 || (response.status >= 300 && response.status < 400)) {
+        const indexUrl = new URL("/index.html", request.url);
+        response = await env.ASSETS.fetch(indexUrl);
+      }
+
+      return response;
     }
 
-    return response;
+    // SPA route — serve index.html and let React Router handle it.
+    const indexUrl = new URL("/index.html", request.url);
+    return env.ASSETS.fetch(indexUrl);
   },
 } satisfies ExportedHandler<Env>;
