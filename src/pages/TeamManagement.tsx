@@ -50,6 +50,7 @@ const TeamManagement = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [hasConfirmedDelete, setHasConfirmedDelete] = useState(false);
   const [isMembersExpanded, setIsMembersExpanded] = useState(false);
   const [memberFilter, setMemberFilter] = useState<{ name: string; role_name: string }>({
     name: '',
@@ -120,9 +121,10 @@ const TeamManagement = () => {
       return;
     }
 
-    if (!window.confirm('Are you sure you want to delete this role? This action cannot be undone.')) {
+    if (!hasConfirmedDelete && !window.confirm('Are you sure you want to delete this role? This action cannot be undone.')) {
       return;
     }
+    setHasConfirmedDelete(true);
 
     setSavingRoles(true);
     try {
@@ -248,9 +250,10 @@ const TeamManagement = () => {
       return;
     }
 
-    if (!window.confirm('Are you sure you want to delete this team? This action cannot be undone.')) {
+    if (!hasConfirmedDelete && !window.confirm('Are you sure you want to delete this team? This action cannot be undone.')) {
       return;
     }
+    setHasConfirmedDelete(true);
 
     setSavingTeams(true);
     try {
@@ -527,9 +530,10 @@ const TeamManagement = () => {
   };
 
   const handleDeleteMember = async (member: MemberRoleState) => {
-    if (!window.confirm(`Are you sure you want to delete "${member.name || 'this member'}"? This action cannot be undone.`)) {
+    if (!hasConfirmedDelete && !window.confirm(`Are you sure you want to delete "${member.name || 'this member'}"? This action cannot be undone.`)) {
       return;
     }
+    setHasConfirmedDelete(true);
 
     if (member.isNew) {
       setMembers(prev => prev.filter(m => m.id !== member.id));
