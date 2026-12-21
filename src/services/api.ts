@@ -235,6 +235,15 @@ export async function createWorship(
   return apiPost('/worship', worship, options);
 }
 
+/** PUT /worship/:id - updates an existing worship service */
+export async function updateWorship(
+  id: number,
+  worship: { name: string; worship_date: string; location?: string },
+  options?: ApiRequestOptions
+): Promise<ApiResponse<any>> {
+  return apiPut<any>(`/worship/${id}`, worship, options);
+}
+
 // ---------------------------------------------------------------------------
 // Worship-Role-specific requests
 // ---------------------------------------------------------------------------

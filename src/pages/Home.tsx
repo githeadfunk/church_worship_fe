@@ -1,9 +1,9 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { decodeAccessToken } from '../services/auth';
-import { getAccessToken, getWorships, setAccessTokenProvider, Worship, createWorship, getWorshipMembers, getWorshipRoles, WorshipMember, WorshipRole, WorshipTeam, getWorshipTeams, getWorshipTeamMembers, createWorshipParticipant } from '../services/api';
+import { getAccessToken, getWorships, setAccessTokenProvider, Worship, WorshipParticipant, createWorship, getWorshipMembers, getWorshipRoles, WorshipMember, WorshipRole, WorshipTeam, getWorshipTeams, getWorshipTeamMembers, createWorshipParticipant, getWorshipParticipants, deleteWorshipParticipant, updateWorship } from '../services/api';
 
 
 type ValuePiece = Date | null;
@@ -14,6 +14,13 @@ interface WorshipEvent {
   title: string;
   time: string;
   date?: string;
+}
+
+interface LocalParticipant {
+  id: number;
+  serverId?: number;
+  memberId: number | null;
+  roleId: number | null;
 }
 
 const Home = () => {
@@ -32,14 +39,19 @@ const Home = () => {
   const [members, setMembers] = useState<WorshipMember[]>([]);
   const [roles, setRoles] = useState<WorshipRole[]>([]);
   const [teams, setTeams] = useState<WorshipTeam[]>([]);
+  const membersLoadAttempted = useRef(false);
   const [showTeamsMenu, setShowTeamsMenu] = useState(false);
-  const [participants, setParticipants] = useState<{ id: number; memberId: number | null; roleId: number | null }[]>([]);
+  const [participants, setParticipants] = useState<LocalParticipant[]>([]);
   const [showParticipantsTable, setShowParticipantsTable] = useState(false);
   const [participantsError, setParticipantsError] = useState<string | null>(null);
   const [participantsLoading, setParticipantsLoading] = useState(false);
 
   const [worships, setWorships] = useState<Worship[]>([]);
   const [loading, setLoading] = useState(false);
+  const [editingWorshipId, setEditingWorshipId] = useState<number | null>(null);
+  const [participantsByWorshipId, setParticipantsByWorshipId] = useState<
+    Record<number, WorshipParticipant[]>
+  >({});
 
    const eventsByDate = useMemo(() => {
     return events.reduce<Record<string, WorshipEvent[]>>((acc, event) => {
@@ -51,6 +63,22 @@ const Home = () => {
       return acc;
     }, {});
   }, [events]);
+
+  const formatDate = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const worshipsForSelectedDate = useMemo(() => {
+    if (!selectedDate) return [];
+    const target = formatDate(selectedDate);
+    return worships.filter((w) => {
+      const d = w.worship_date.split(' ')[0];
+      return d === target;
+    });
+  }, [worships, selectedDate]);
 
   // Configure the API token provider once so api calls attach the Bearer token automatically
   useEffect(() => {
@@ -72,13 +100,6 @@ const Home = () => {
   };
 
   const selectedMonthDate = getSelectedDate();
-
-  const formatDate = (d: Date) => {
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
 
   // Today's date (fixed, never changes) for green highlight on calendar
   const todayDateString = currentDate instanceof Date ? formatDate(currentDate) : null;
@@ -140,45 +161,185 @@ const Home = () => {
 
   useEffect(() => {
     if (showModal) {
-      setWorshipName('');
-      setWorshipTime('');
       setWorshipError({});
-      setParticipants([]);
       setShowParticipantsTable(false);
       setParticipantsError(null);
+      if (!editingWorshipId) {
+        setWorshipName('');
+        setWorshipTime('');
+        setWorshipLocation('');
+        setParticipants([]);
+      }
       fetchMembersAndRoles();
+      if (editingWorshipId) {
+        loadParticipantsForEdit(editingWorshipId);
+      }
     }
-  }, [showModal]);
+  }, [showModal, editingWorshipId]);
 
   const fetchMembersAndRoles = async () => {
+    membersLoadAttempted.current = true;
     setParticipantsLoading(true);
     setParticipantsError(null);
     try {
-      const [membersResult, rolesResult, teamsResult] = await Promise.all([
-        getWorshipMembers(),
-        getWorshipRoles(),
-        getWorshipTeams(),
-      ]);
+      // Load members and roles independently so one failure doesn't block the other.
+      // Teams is optional for participant display.
+      const membersResult = await getWorshipMembers();
       if (membersResult.success) {
         setMembers(membersResult.data.members || []);
       } else {
         setParticipantsError(membersResult.error.message || 'Failed to load members');
       }
+
+      const rolesResult = await getWorshipRoles();
       if (rolesResult.success) {
         setRoles(rolesResult.data.roles || []);
       } else {
         setParticipantsError(rolesResult.error.message || 'Failed to load roles');
       }
-      if (teamsResult.success) {
-        setTeams(teamsResult.data.teams || []);
+
+      try {
+        const teamsResult = await getWorshipTeams();
+        if (teamsResult.success) {
+          setTeams(teamsResult.data.teams || []);
+        }
+      } catch (teamsErr) {
+        // Teams is optional; don't block member/role loading on it
+        console.error('Failed to load teams:', teamsErr);
       }
     } catch (err) {
-      setParticipantsError('An unexpected error occurred while loading members, roles, and teams.');
+      setParticipantsError('An unexpected error occurred while loading members and roles.');
       console.error(err);
     } finally {
       setParticipantsLoading(false);
     }
   };
+
+  const loadWorshipParticipants = async (worshipId: number) => {
+    // Ensure members/roles are loaded so participant names can be resolved
+    if (members.length === 0 || roles.length === 0) {
+      membersLoadAttempted.current = true;
+      await fetchMembersAndRoles();
+    }
+    const result = await getWorshipParticipants(worshipId);
+    if (result.success) {
+      setParticipantsByWorshipId((prev) => ({
+        ...prev,
+        [worshipId]: result.data.participants || [],
+      }));
+    }
+  };
+
+  const loadParticipantsForEdit = async (worshipId: number) => {
+    const result = await getWorshipParticipants(worshipId);
+    if (result.success) {
+      const list = result.data.participants || [];
+      setParticipants(
+        list.map((p, index) => ({
+          id: -index - 1,
+          serverId: p.id,
+          memberId: p.member_id,
+          roleId: p.role_id ?? null,
+        }))
+      );
+      setShowParticipantsTable(true);
+    }
+  };
+
+  const handleEditWorship = (worship: Worship) => {
+    const [datePart, timePart] = worship.worship_date.split(' ');
+    setSelectedDate(new Date(`${datePart}T00:00:00`));
+    setWorshipName(worship.name);
+    setWorshipTime((timePart ?? '').slice(0, 5));
+    setWorshipLocation(worship.location || '');
+    setEditingWorshipId(worship.id);
+    setShowModal(true);
+  };
+
+  const handleUpdateWorship = async (
+    id: number,
+    name: string,
+    time: string
+  ) => {
+    if (!selectedDate) return;
+
+    const worshipDateString = `${formatDate(selectedDate)} ${time}:00`;
+
+    const payload: { name: string; worship_date: string; location?: string } = {
+      name,
+      worship_date: worshipDateString,
+    };
+    if (worshipLocation.trim()) {
+      payload.location = worshipLocation.trim();
+    }
+
+    try {
+      setLoading(true);
+      const result = await updateWorship(id, payload);
+      if (result.success) {
+        // Remove existing participants, then recreate from the form
+        const existing = participants.filter((p) => p.serverId != null);
+        for (const p of existing) {
+          if (p.serverId) await deleteWorshipParticipant(p.serverId);
+        }
+        for (const p of participants) {
+          if (!p.memberId) continue;
+          const participantPayload: {
+            worship_id: number;
+            member_id: number;
+            role_id?: number;
+          } = {
+            worship_id: id,
+            member_id: p.memberId,
+          };
+          if (p.roleId) participantPayload.role_id = p.roleId;
+          const participantResult = await createWorshipParticipant(
+            participantPayload
+          );
+          if (!participantResult.success) {
+            console.error(
+              'Failed to add worship participant:',
+              participantResult.error
+            );
+          }
+        }
+        loadWorships();
+        // Refresh participants cache for this worship so the details section reloads them
+        setParticipantsByWorshipId((prev) => {
+          const { [id]: _removed, ...rest } = prev;
+          return rest;
+        });
+      } else {
+        console.error('Failed to update worship:', result.error);
+        alert('Failed to update worship: ' + result.error.message);
+      }
+    } catch (error) {
+      console.error('Error updating worship:', error);
+      alert('Error updating worship');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Load members/roles when viewing a date that has worships (to show participant names in details)
+  useEffect(() => {
+    if (
+      worshipsForSelectedDate.length > 0 &&
+      members.length === 0 &&
+      !membersLoadAttempted.current
+    ) {
+      membersLoadAttempted.current = true;
+      fetchMembersAndRoles();
+    }
+  }, [worshipsForSelectedDate, members.length]);
+
+  // Load participants for each worship shown in the details section
+  useEffect(() => {
+    const toLoad = worshipsForSelectedDate.filter(
+      (w) => !(w.id in participantsByWorshipId)
+    );
+    toLoad.forEach((w) => loadWorshipParticipants(w.id));
+  }, [worshipsForSelectedDate, participantsByWorshipId]);
 
   const goToPreviousMonth = () => {
     if (!selectedMonthDate) return;
@@ -265,7 +426,7 @@ const Home = () => {
     }
   };
 
-  const handleAddWorshipSave = () => {
+  const handleAddWorshipSave = async () => {
     let newErrors: { name?: string; time?: string } = {};
     if (!worshipName.trim()) newErrors.name = 'Name is required';
     if (!worshipTime) newErrors.time = 'Time is required';
@@ -276,10 +437,18 @@ const Home = () => {
     }
 
     setWorshipError({});
-    handleSaveWorship(worshipName, worshipTime);
+
+    if (editingWorshipId) {
+      await handleUpdateWorship(editingWorshipId, worshipName, worshipTime);
+    } else {
+      await handleSaveWorship(worshipName, worshipTime);
+    }
+
     setWorshipName('');
     setWorshipTime('');
     setWorshipLocation('');
+    setEditingWorshipId(null);
+    setParticipants([]);
     setShowModal(false);
   };
 
@@ -412,9 +581,105 @@ const Home = () => {
             <button className="add-worship-btn" onClick={() => setShowModal(true)}>
               Add worship
             </button>
+            {worshipsForSelectedDate.length > 0 && (
+              <div className="worships-details">
+                <h3
+                  style={{
+                    margin: '0.5rem 0 0.25rem',
+                    fontSize: '1rem',
+                    color: '#646cff',
+                  }}
+                >
+                  Worships on {selectedDate?.toDateString()}
+                </h3>
+                {worshipsForSelectedDate.map((worship) => {
+                  const dayParticipants =
+                    participantsByWorshipId[worship.id] || [];
+                    console.log('Rendering worship:', worship, 'participants:', dayParticipants);
+                    console.log('Members:', members, 'Roles:', roles);
+                  const participantNames = dayParticipants
+                    .map((p) => {
+                      const member = members.find((m) => String(m.id) === String(p.member_id));
+                      if (!member) {
+                        // If members haven't been loaded yet, don't show "Unknown member" prematurely
+                        if (!membersLoadAttempted.current) {
+                          return 'Loading members...';
+                        }
+                        return 'Unknown member';
+                      }
+                      const role = roles.find((r) => String(r.id) === String(p.role_id));
+                      return `${member.name}${role ? ` (${role.name})` : ''}`;
+                    })
+                    .join(', ');
+                  const time = (worship.worship_date.split(' ')[1] || '').slice(
+                    0,
+                    5
+                  );
+                  const location = worship.location || '';
+                  let text = 'Worship event: ' + worship.name + ', ' + time;
+                  if (location) {
+                    text += ', at ' + location;
+                  }
+                  if (participantNames) {
+                    text += ', participants are: ' + participantNames;
+                  }
+                  return (
+                    <div
+                      key={worship.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'baseline',
+                        gap: '0.5rem',
+                        marginBottom: '0.75rem',
+                        fontSize: '1.05rem',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span
+                        style={{
+                          color: '#213547',
+                          fontWeight: '600',
+                          fontSize: '1.05rem',
+                        }}
+                      >
+                        {text}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleEditWorship(worship)}
+                        className="btn-primary"
+                        style={{
+                          padding: '0.35rem 0.8rem',
+                          fontSize: '0.9rem',
+                          fontWeight: '600',
+                          flex: '0 0 auto',
+                        }}
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {selectedDate && worshipsForSelectedDate.length === 0 && (
+              <p
+                style={{
+                  marginTop: '0.5rem',
+                  color: '#888',
+                  fontSize: '0.9rem',
+                }}
+              >
+                No worship services on {selectedDate.toDateString()}.
+              </p>
+            )}
             {showModal && (
               <div className="add-worship-form">
-                <h3>Add worship on {selectedDate?.toDateString()}</h3>
+                <h3>
+                  {editingWorshipId
+                    ? 'Edit worship'
+                    : `Add worship on ${selectedDate?.toDateString()}`}
+                </h3>
                 <div className="field-wrapper">
                   <div className="form-group">
                     <label htmlFor="worship-name">Name:</label>
@@ -594,13 +859,15 @@ const Home = () => {
                       setWorshipName('');
                       setWorshipTime('');
                       setWorshipError({});
+                      setEditingWorshipId(null);
+                      setParticipants([]);
                       setShowModal(false);
                     }}
                   >
                     Cancel
                   </button>
                   <button type="button" className="btn-primary" onClick={handleAddWorshipSave}>
-                    Save
+                    {editingWorshipId ? 'Update' : 'Save'}
                   </button>
                 </div>
               </div>
