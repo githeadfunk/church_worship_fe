@@ -520,9 +520,6 @@ const Home = () => {
         <div className="calendar-container">
           <div className="calendar-header">
             <h2 style={{ margin: 0, fontSize: '1.25rem', color: '#646cff' }}>📅 Worship Calendar</h2>
-            <p style={{ margin: '0.25rem 0 0', fontSize: '0.9rem', color: '#aaa' }}>
-              Select a date to add worship service
-            </p>
           </div>
           <Calendar
             view="month"
@@ -575,9 +572,6 @@ const Home = () => {
 
         {selectedDate && (
           <div style={{ marginTop: '1rem', textAlign: 'center' }}>
-            <p className="selected-date">
-              Selected date: {selectedDate.toDateString()}
-            </p>
             <button className="add-worship-btn" onClick={() => setShowModal(true)}>
               Add worship
             </button>
@@ -588,6 +582,7 @@ const Home = () => {
                     margin: '0.5rem 0 0.25rem',
                     fontSize: '1rem',
                     color: '#646cff',
+                    textAlign: 'left',
                   }}
                 >
                   Worships on {selectedDate?.toDateString()}
