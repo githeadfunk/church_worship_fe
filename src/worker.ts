@@ -11,11 +11,13 @@ export default {
     // Attempt to serve the requested asset directly
     let response = await env.ASSETS.fetch(request);
 
-    // If the asset is not found and the path looks like a client-side route
-    // (no file extension, not under /assets/), fall back to index.html
-    // so React Router can handle the route on the client.
+    // If the asset is not found (404) or the asset server issues a redirect
+    // (e.g. directory trailing-slash redirect → 307), and the path looks like
+    // a client-side route (no file extension, not under /assets/), fall back
+    // to index.html so React Router can handle the route on the client.
+    // This is required for Auth0's /callback route to work on Cloudflare.
     if (
-      response.status === 404 &&
+      (response.status === 404 || (response.status >= 300 && response.status < 400)) &&
       !url.pathname.startsWith("/assets/") &&
       !url.pathname.includes(".")
     ) {
