@@ -1,20 +1,32 @@
 import { Link } from 'react-router';
 import { useAuth0 } from '@auth0/auth0-react';
+import { useState } from 'react';
 
 const Navbar = () => {
   const { isAuthenticated, loginWithRedirect, logout, user } = useAuth0();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const closeMenu = () => setIsMenuOpen(false);
 
   return (
-    <nav className="navbar">
+    <nav className="navbar" style={{ position: 'relative' }}>
+      <button
+        className="navbar-toggle"
+        aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+        aria-expanded={isMenuOpen}
+        onClick={() => setIsMenuOpen(!isMenuOpen)}
+      >
+        {isMenuOpen ? '✕' : '☰'}
+      </button>
       <div className="navbar-brand">
-        <Link to="/">Church Worship Manager</Link>
+        <Link to="/" onClick={closeMenu}>Church Worship Manager</Link>
       </div>
-      <div className="navbar-links">
-        <Link to="/">Home</Link>
-        {isAuthenticated && <Link to="/profile">Profile</Link>}
-        {isAuthenticated && <Link to="/team_management">Team Management</Link>}
+      <div className={`navbar-links ${isMenuOpen ? 'mobile-open' : ''}`}>
+        <Link to="/" onClick={closeMenu}>Home</Link>
+        {isAuthenticated && <Link to="/profile" onClick={closeMenu}>Profile</Link>}
+        {isAuthenticated && <Link to="/team_management" onClick={closeMenu}>Team Management</Link>}
       </div>
-      <div className="navbar-auth">
+      <div className={`navbar-auth ${isMenuOpen ? 'mobile-open' : ''}`}>
         {isAuthenticated ? (
           <div className="user-info">
             <img src={user?.picture} alt={user?.name} className="user-avatar" />

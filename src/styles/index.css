@@ -569,3 +569,517 @@ button:focus-visible {
     color: #213547;
   }
 }
+
+/* ============================================================
+   MOBILE / RESPONSIVE OVERRIDES (max-width: 640px)
+   ============================================================ */
+@media (max-width: 640px) {
+  :root {
+    --touch-target: 48px;
+    background-color: #ffffff !important;
+    color: #213547 !important;
+  }
+
+  body {
+    min-width: 0;
+    overflow-x: hidden;
+    background-color: #ffffff !important;
+    color: #213547 !important;
+  }
+
+  #root,
+  .app-container,
+  .content {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden;
+    background-color: #ffffff !important;
+    color: #213547 !important;
+  }
+
+  .content {
+    padding: 0.75rem !important;
+    margin: 0 !important;
+  }
+
+  /* 16px on inputs prevents iOS Safari zoom on focus */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Minimum touch target for interactive elements */
+  button,
+  .btn-primary,
+  .btn-secondary,
+  .btn-login,
+  .btn-logout,
+  .btn-small,
+  .add-worship-btn,
+  .nav-btn,
+  .delete-member-btn,
+  .delete-role-btn,
+  select,
+  input[type="button"],
+  input[type="submit"] {
+    min-height: 48px !important;
+    min-width: 48px !important;
+    font-size: 1rem !important;
+    touch-action: manipulation;
+  }
+
+  /* ---- Navbar mobile ---- */
+  .navbar {
+    padding: 0.75rem 1rem !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+  }
+
+  .navbar-toggle {
+    display: block !important;
+    position: absolute !important;
+    top: 0.65rem !important;
+    right: 0.9rem !important;
+    background: none !important;
+    border: none !important;
+    color: #fff !important;
+    font-size: 1.6rem !important;
+    line-height: 1 !important;
+    padding: 0.25rem !important;
+    cursor: pointer !important;
+    min-height: 44px !important;
+    min-width: 44px !important;
+    z-index: 10 !important;
+  }
+
+  @media (prefers-color-scheme: light) {
+    .navbar-toggle {
+      color: #213547 !important;
+    }
+  }
+
+  .navbar-brand {
+    flex: 1 1 100% !important;
+    text-align: center !important;
+    margin-bottom: 0.5rem !important;
+    margin-right: 44px !important;
+  }
+
+  .navbar-brand a {
+    font-size: 1.25rem !important;
+  }
+
+  .navbar-links {
+    display: none !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    width: 100% !important;
+    padding: 0.5rem 0 !important;
+    border-top: 1px solid #3a3a3a !important;
+    background-color: #1a1a1a !important;
+  }
+
+  @media (prefers-color-scheme: light) {
+    .navbar-links {
+      background-color: #f9f9f9 !important;
+      border-top-color: #ddd !important;
+    }
+  }
+
+  .navbar-links.mobile-open {
+    display: flex !important;
+  }
+
+  .navbar-links a {
+    display: block !important;
+    padding: 0.9rem 1rem !important;
+    border-bottom: 1px solid #3a3a3a !important;
+    font-size: 1rem !important;
+    text-align: left !important;
+  }
+
+  @media (prefers-color-scheme: light) {
+    .navbar-links a {
+      border-bottom-color: #ddd !important;
+      color: #213547 !important;
+    }
+  }
+
+  .navbar-auth {
+    display: none !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    padding: 0.75rem 0 !important;
+    border-top: 1px solid #3a3a3a !important;
+    margin-top: 0 !important;
+    background-color: #1a1a1a !important;
+  }
+
+  @media (prefers-color-scheme: light) {
+    .navbar-auth {
+      background-color: #f9f9f9 !important;
+      border-top-color: #ddd !important;
+    }
+  }
+
+  .navbar-auth.mobile-open {
+    display: flex !important;
+  }
+
+  .navbar-auth .user-info {
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 0.6rem !important;
+    width: 100% !important;
+    padding: 0.5rem 0 !important;
+    border-top: 1px solid #3a3a3a !important;
+    margin-top: 0.5rem !important;
+  }
+
+  .navbar-auth .user-name {
+    margin-right: 0 !important;
+    font-size: 0.95rem !important;
+    word-break: break-word;
+  }
+
+  .user-avatar {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  /* ---- Calendar / home page mobile ---- */
+  .calendar-section {
+    padding: 0.9rem !important;
+    min-height: auto !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .calendar-section {
+    background-color: #ffffff !important;
+    border: none !important;
+  }
+
+  .calendar-container {
+    margin-bottom: 0.75rem !important;
+    color: #213547 !important;
+  }
+
+  .calendar-header h2 {
+    font-size: 1.15rem !important;
+    margin: 0 !important;
+    color: #213547 !important;
+  }
+
+  .calendar-header p {
+    font-size: 0.85rem !important;
+    color: #666 !important;
+  }
+
+  .react-calendar {
+    font-size: 14px !important;
+    width: 100% !important;
+    background-color: #ffffff !important;
+    border: 1px solid #e0e0e0 !important;
+    border-radius: 8px !important;
+    color: #213547 !important;
+  }
+
+  .react-calendar__navigation {
+    margin-bottom: 0.75rem !important;
+  }
+
+  .react-calendar__navigation button {
+    height: 3.2rem !important;
+    min-width: 48px !important;
+    font-size: 1.1rem !important;
+    font-weight: 600 !important;
+    color: #213547 !important;
+    background-color: #f5f5f5 !important;
+  }
+
+  .react-calendar__month-view__weekdays__weekday {
+    font-size: 0.7rem !important;
+    padding: 0.4em !important;
+    color: #213547 !important;
+    text-transform: uppercase;
+  }
+
+  .react-calendar__month-view__days__day,
+  .react-calendar__month-view__weekdays__weekday,
+  .react-calendar__month-view__weekdays__weekday abbr {
+    color: #213547 !important;
+    text-decoration: none !important;
+  }
+
+  .react-calendar__month-view__days__day--weekend,
+  .react-calendar__month-view__weekdays__weekday--weekend,
+  .react-calendar__month-view__weekdays__weekday--weekend abbr {
+    color: #d32f2f !important;
+  }
+
+  .react-calendar__month-view__days__day {
+    min-height: 64px !important;
+    height: auto !important;
+    padding: 6px 4px !important;
+    font-size: 13px !important;
+    flex-basis: 14.2857% !important;
+    max-width: 14.2857% !important;
+    box-sizing: border-box !important;
+    border: none !important;
+  }
+
+  .react-calendar__tile--now {
+    background-color: #e8f5ff !important;
+  }
+
+  .react-calendar__tile--active {
+    background-color: #646cff !important;
+    color: #ffffff !important;
+  }
+
+  .react-calendar__navigation button:disabled {
+    color: #999 !important;
+    background-color: #f0f0f0 !important;
+  }
+
+  .react-calendar__navigation button:enabled:hover {
+    background-color: #e6e6e6 !important;
+  }
+
+  /* Mobile Light Theme - Navbar */
+  .navbar {
+    background-color: #f8f9fa !important;
+    border-bottom: 1px solid #eee !important;
+  }
+
+  .navbar-toggle {
+    color: #213547 !important;
+    background: transparent !important;
+  }
+
+  .navbar-links.mobile-open,
+  .navbar-auth.mobile-open {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #eee !important;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05) !important;
+  }
+
+  .navbar-links a {
+    color: #213547 !important;
+  }
+
+  .selected-date {
+    font-size: 0.95rem !important;
+  }
+
+  .add-worship-btn {
+    font-size: 1rem !important;
+    padding: 0.8rem 1rem !important;
+    min-height: 48px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* ---- Profile page mobile ---- */
+  .profile-card {
+    padding: 1rem !important;
+    margin: 1rem 0 !important;
+    max-width: 100% !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    background-color: #f8f9fa !important;
+    color: #213547 !important;
+    border: 1px solid #eee !important;
+  }
+
+  .profile-header {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 1rem !important;
+    margin-bottom: 1rem !important;
+  }
+
+  .profile-image {
+    width: 72px !important;
+    height: 72px !important;
+  }
+
+  .profile-title h2 {
+    font-size: 1.25rem !important;
+    margin: 0 !important;
+    color: #213547 !important;
+  }
+
+  .profile-title p {
+    font-size: 0.95rem !important;
+    margin: 0.25rem 0 0 !important;
+    color: #666 !important;
+  }
+
+  .profile-details h3 {
+    font-size: 1rem !important;
+    margin: 1rem 0 0.5rem !important;
+    color: #213547 !important;
+  }
+
+  .profile-details pre, .token-box {
+    background-color: #ffffff !important;
+    border: 1px solid #eee !important;
+    color: #213547 !important;
+    font-size: 0.68rem !important;
+    padding: 0.75rem !important;
+    line-height: 1.4 !important;
+  }
+  .token-box {
+    font-size: 0.68rem !important;
+    padding: 0.75rem !important;
+    line-height: 1.4 !important;
+  }
+
+  /* ---- Team Management tables mobile ---- */
+  .team-management-page section {
+    padding: 0.75rem !important;
+    margin-bottom: 1rem !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    background-color: #ffffff !important;
+    border: 1px solid #eee !important;
+  }
+
+  .team-management-page h1 {
+    font-size: 1.35rem !important;
+    margin: 0 0 1rem !important;
+    color: #213547 !important;
+  }
+
+  .team-management-page h3 {
+    font-size: 1rem !important;
+    margin: 0 0 0.5rem !important;
+    color: #213547 !important;
+  }
+
+  .team-management-page table {
+    min-width: 620px !important;
+    font-size: 13px !important;
+    border-collapse: collapse !important;
+    color: #213547 !important;
+  }
+
+  .team-management-page th,
+  .team-management-page td {
+    padding: 0.55rem 0.5rem !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+    color: #213547 !important;
+    border-bottom: 1px solid #e0e0e0 !important;
+  }
+
+  .team-management-page input,
+  .team-management-page select {
+    font-size: 16px !important;
+    padding: 0.45rem 0.55rem !important;
+    min-height: 44px !important;
+    background-color: #ffffff !important;
+    color: #213547 !important;
+    border: 1px solid #ccc !important;
+  }
+
+  .team-management-page .delete-member-btn,
+  .team-management-page .delete-role-btn {
+    min-height: 40px !important;
+    min-width: 40px !important;
+    padding: 0.4rem !important;
+    font-size: 1.2rem !important;
+  }
+
+  /* Mobile Light Theme - Modal & Forms */
+  .modal-overlay {
+    align-items: flex-start !important;
+    justify-content: center !important;
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+    overflow-y: auto !important;
+    background-color: rgba(0,0,0,0.3) !important;
+  }
+
+  .modal-content {
+    width: 92% !important;
+    max-width: 100% !important;
+    max-height: 88vh !important;
+    padding: 1.1rem !important;
+    margin: 0 0.75rem !important;
+    border-radius: 12px !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+    background-color: #ffffff !important;
+    color: #213547 !important;
+  }
+
+  .modal-content h2 {
+    font-size: 1.25rem !important;
+    margin: 0 0 1rem !important;
+    color: #213547 !important;
+  }
+
+  .form-group {
+    margin-bottom: 0.85rem !important;
+  }
+
+  .form-group input,
+  .form-group select {
+    font-size: 16px !important;
+    padding: 0.75rem !important;
+    min-height: 48px !important;
+  }
+
+  .modal-actions {
+    flex-direction: column-reverse !important;
+    gap: 0.75rem !important;
+    margin-top: 1.25rem !important;
+  }
+
+  .modal-actions button {
+    width: 100% !important;
+    min-height: 48px !important;
+    font-size: 1rem !important;
+  }
+
+  .error-message {
+    font-size: 0.85rem !important;
+    padding: 0.6rem !important;
+  }
+
+  /* ---- Loading spinner ---- */
+  .loading-container {
+    height: auto !important;
+    min-height: 100vh !important;
+    padding: 1rem !important;
+  }
+
+  .page h1,
+  .page h2 {
+    font-size: 1.35rem !important;
+  }
+}
+
+/* Extra-small phones (e.g. iPhone SE) */
+@media (max-width: 375px) {
+  .content {
+    padding: 0.6rem !important;
+  }
+  .profile-card {
+    padding: 0.85rem !important;
+  }
+  .team-management-page table {
+    min-width: 560px !important;
+  }
+}
