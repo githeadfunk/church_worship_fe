@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import Profile from './pages/Profile';
+import SongList from './pages/SongList';
 import TeamManagement from './pages/TeamManagement';
 import PrivateRoute from './components/PrivateRoute';
 import Loading from './components/Loading';
@@ -22,6 +23,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/profile" element={<PrivateRoute component={Profile} />} />
           <Route path="/team_management" element={<PrivateRoute component={TeamManagement} />} />
+          <Route path="/song_list" element={<PrivateRoute component={SongList} />} />
           {/* Auth0 handles callback automatically if configured, but we can add a route if needed */}
           <Route path="/callback" element={<div>Redirecting...</div>} />
         </Routes>

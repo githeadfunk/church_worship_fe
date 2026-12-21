@@ -517,4 +517,59 @@ export async function deleteWorshipParticipant(
   return apiDelete(`/worship-participant/${id}`, options);
 }
 
+// ---------------------------------------------------------------------------
+// Song-specific requests
+// ---------------------------------------------------------------------------
+
+export interface Song {
+  id: number;
+  name: string;
+  pattern?: string;
+}
+
+/** GET /song - fetches all songs, optionally filtered by name */
+export async function getSongs(
+  name?: string,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<{ songs: Song[] }>> {
+  const params = new URLSearchParams();
+  if (name != null && name !== '') params.set('name', name);
+  const query = params.toString();
+  const path = query ? `/song?${query}` : '/song';
+  const result = await apiGet<any>(path, options);
+  if (result.success) {
+    const songs =
+      result.data.songs ||
+      result.data.song ||
+      (Array.isArray(result.data) ? result.data : []);
+    return { ...result, data: { songs } };
+  }
+  return result;
+}
+
+/** POST /song - creates a new song */
+export async function createSong(
+  song: Omit<Song, 'id' | 'created_at' | 'updated_at'>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<Song>> {
+  return apiPost<Song>('/song', song, options);
+}
+
+/** PUT /song/:id - updates an existing song */
+export async function updateSong(
+  id: number,
+  song: Partial<Omit<Song, 'id' | 'created_at' | 'updated_at'>>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<Song>> {
+  return apiPut<Song>(`/song/${id}`, song, options);
+}
+
+/** DELETE /song/:id - deletes a song */
+export async function deleteSong(
+  id: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<any>> {
+  return apiDelete(`/song/${id}`, options);
+}
+
 

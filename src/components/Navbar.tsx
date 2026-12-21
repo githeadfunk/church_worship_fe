@@ -24,6 +24,7 @@ const Navbar = () => {
       <div className={`navbar-links ${isMenuOpen ? 'mobile-open' : ''}`}>
         <Link to="/" onClick={closeMenu}>Home</Link>
         {isAuthenticated && <Link to="/profile" onClick={closeMenu}>Profile</Link>}
+        {isAuthenticated && <Link to="/song_list" onClick={closeMenu}>Song List</Link>}
         {isAuthenticated && <Link to="/team_management" onClick={closeMenu}>Team Management</Link>}
       </div>
       <div className={`navbar-auth ${isMenuOpen ? 'mobile-open' : ''}`}>
