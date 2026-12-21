@@ -202,6 +202,7 @@ export interface Worship {
   id: number;
   name: string;
   worship_date: string;
+  location?: string;
   title?: string;
   time?: string;
   date?: string;
@@ -228,11 +229,10 @@ export async function getWorships(
 
 /** POST /worship - creates a new worship service */
 export async function createWorship(
-  name: string,
-  worship_date: string,
+  worship: { name: string; worship_date: string; location?: string },
   options?: ApiRequestOptions
 ): Promise<ApiResponse<any>> {
-  return apiPost('/worship', { name, worship_date }, options);
+  return apiPost('/worship', worship, options);
 }
 
 // ---------------------------------------------------------------------------
@@ -450,6 +450,62 @@ export async function deleteWorshipTeamMember(
   options?: ApiRequestOptions
 ): Promise<ApiResponse<any>> {
   return apiDelete(`/worship-team-member/${id}`, options);
+}
+
+
+// ---------------------------------------------------------------------------
+// Worship-Participant-specific requests
+// ---------------------------------------------------------------------------
+
+export interface WorshipParticipant {
+  id: number;
+  worship_id: number;
+  member_id: number;
+  role_id?: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** GET /worship-participant - fetches all worship participants */
+export async function getWorshipParticipants(
+  worshipId?: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<{ participants: WorshipParticipant[] }>> {
+  const params = new URLSearchParams();
+  if (worshipId != null) params.set('worship_id', String(worshipId));
+  const query = params.toString();
+  const path = query ? `/worship-participant?${query}` : '/worship-participant';
+  const result = await apiGet<any>(path, options);
+  if (result.success) {
+    const participants = result.data.participants || result.data.worshipParticipant || (Array.isArray(result.data) ? result.data : []);
+    return { ...result, data: { participants } };
+  }
+  return result;
+}
+
+/** POST /worship-participant - creates a new worship participant */
+export async function createWorshipParticipant(
+  participant: Omit<WorshipParticipant, 'id' | 'created_at' | 'updated_at'>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipParticipant>> {
+  return apiPost<WorshipParticipant>('/worship-participant', participant, options);
+}
+
+/** PUT /worship-participant/:id - updates an existing worship participant */
+export async function updateWorshipParticipant(
+  id: number,
+  participant: Partial<Omit<WorshipParticipant, 'id' | 'created_at' | 'updated_at'>>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<WorshipParticipant>> {
+  return apiPut<WorshipParticipant>(`/worship-participant/${id}`, participant, options);
+}
+
+/** DELETE /worship-participant/:id - deletes a worship participant */
+export async function deleteWorshipParticipant(
+  id: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<any>> {
+  return apiDelete(`/worship-participant/${id}`, options);
 }
 
 

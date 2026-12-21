@@ -426,6 +426,69 @@ button:focus-visible {
   color: #646cff;
 }
 
+/* Inline add worship form (shown under the Add worship button) */
+.add-worship-form {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  text-align: left;
+  display: inline-block;
+  width: 100%;
+  max-width: 420px;
+}
+
+.add-worship-form h3 {
+  margin: 0 0 1rem 0;
+  font-size: 1.25rem;
+  color: #646cff;
+}
+
+.field-wrapper {
+  margin-bottom: 0.75rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0;
+}
+
+.form-group label {
+  font-size: 0.9rem;
+  color: #aaa;
+  font-weight: 500;
+}
+
+.form-group input,
+.form-group select {
+  padding: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #444;
+  background-color: #fff;
+  color: #213547;
+  font-size: 1rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-group input::placeholder {
+  color: #888;
+}
+
+.error-message {
+  color: #ff4d4f;
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+.add-worship-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
 @media (prefers-color-scheme: light) {
   .calendar-section {
     background-color: #f1f1f1;

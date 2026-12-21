@@ -3,8 +3,7 @@ import { useAuth0 } from '@auth0/auth0-react';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { decodeAccessToken } from '../services/auth';
-import { getAccessToken, getWorships, setAccessTokenProvider, Worship, createWorship } from '../services/api';
-import AddWorshipModal from '../components/AddWorshipModal';
+import { getAccessToken, getWorships, setAccessTokenProvider, Worship, createWorship, getWorshipMembers, getWorshipRoles, WorshipMember, WorshipRole, WorshipTeam, getWorshipTeams, getWorshipTeamMembers, createWorshipParticipant } from '../services/api';
 
 
 type ValuePiece = Date | null;
@@ -24,6 +23,20 @@ const Home = () => {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [events, setEvents] = useState<WorshipEvent[]>([]);
   const [showModal, setShowModal] = useState(false);
+
+  const [worshipName, setWorshipName] = useState('');
+  const [worshipTime, setWorshipTime] = useState('');
+  const [worshipLocation, setWorshipLocation] = useState('');
+  const [worshipError, setWorshipError] = useState<{ name?: string; time?: string }>({});
+
+  const [members, setMembers] = useState<WorshipMember[]>([]);
+  const [roles, setRoles] = useState<WorshipRole[]>([]);
+  const [teams, setTeams] = useState<WorshipTeam[]>([]);
+  const [showTeamsMenu, setShowTeamsMenu] = useState(false);
+  const [participants, setParticipants] = useState<{ id: number; memberId: number | null; roleId: number | null }[]>([]);
+  const [showParticipantsTable, setShowParticipantsTable] = useState(false);
+  const [participantsError, setParticipantsError] = useState<string | null>(null);
+  const [participantsLoading, setParticipantsLoading] = useState(false);
 
   const [worships, setWorships] = useState<Worship[]>([]);
   const [loading, setLoading] = useState(false);
@@ -73,6 +86,15 @@ const Home = () => {
   // Selected date string for purple highlight on calendar
   const selectedDateString = selectedDate ? formatDate(selectedDate) : null;
 
+  const worshipTimes: string[] = [];
+  for (let hour = 8; hour <= 22; hour++) {
+    const hourString = hour.toString().padStart(2, '0');
+    worshipTimes.push(`${hourString}:00`);
+    if (hour < 22) {
+      worshipTimes.push(`${hourString}:30`);
+    }
+  }
+
   const loadWorships = async () => {
     if (!isAuthenticated || !selectedMonthDate) {
       console.log('Skipping loadWorships: authenticated=', isAuthenticated, 'date=', selectedMonthDate);
@@ -116,6 +138,48 @@ const Home = () => {
     loadWorships();
   }, [isAuthenticated, selectedMonthDate]);
 
+  useEffect(() => {
+    if (showModal) {
+      setWorshipName('');
+      setWorshipTime('');
+      setWorshipError({});
+      setParticipants([]);
+      setShowParticipantsTable(false);
+      setParticipantsError(null);
+      fetchMembersAndRoles();
+    }
+  }, [showModal]);
+
+  const fetchMembersAndRoles = async () => {
+    setParticipantsLoading(true);
+    setParticipantsError(null);
+    try {
+      const [membersResult, rolesResult, teamsResult] = await Promise.all([
+        getWorshipMembers(),
+        getWorshipRoles(),
+        getWorshipTeams(),
+      ]);
+      if (membersResult.success) {
+        setMembers(membersResult.data.members || []);
+      } else {
+        setParticipantsError(membersResult.error.message || 'Failed to load members');
+      }
+      if (rolesResult.success) {
+        setRoles(rolesResult.data.roles || []);
+      } else {
+        setParticipantsError(rolesResult.error.message || 'Failed to load roles');
+      }
+      if (teamsResult.success) {
+        setTeams(teamsResult.data.teams || []);
+      }
+    } catch (err) {
+      setParticipantsError('An unexpected error occurred while loading members, roles, and teams.');
+      console.error(err);
+    } finally {
+      setParticipantsLoading(false);
+    }
+  };
+
   const goToPreviousMonth = () => {
     if (!selectedMonthDate) return;
     const prev = new Date(selectedMonthDate.getFullYear(), selectedMonthDate.getMonth() - 1, 1);
@@ -153,11 +217,41 @@ const Home = () => {
 
     const worshipDateString = `${formatDate(selectedDate)} ${time}:00`;
 
+    const payload: { name: string; worship_date: string; location?: string } = {
+      name,
+      worship_date: worshipDateString,
+    };
+    if (worshipLocation.trim()) {
+      payload.location = worshipLocation.trim();
+    }
+
     try {
       setLoading(true);
-      const result = await createWorship(name, worshipDateString);
+      const result = await createWorship(payload);
       if (result.success) {
         console.log('Worship added successfully:', result.data);
+        const worshipId = result.data?.id || result.data?.worship?.id;
+
+        // Create worship participants if any
+        if (worshipId && participants.length > 0) {
+          for (const p of participants) {
+            if (!p.memberId) continue; // skip rows without a member
+
+            const participantPayload: { worship_id: number; member_id: number; role_id?: number } = {
+              worship_id: worshipId,
+              member_id: p.memberId,
+            };
+            if (p.roleId) {
+              participantPayload.role_id = p.roleId;
+            }
+
+            const participantResult = await createWorshipParticipant(participantPayload);
+            if (!participantResult.success) {
+              console.error('Failed to add worship participant:', participantResult.error);
+            }
+          }
+        }
+
         loadWorships(); // Refresh the list
       } else {
         console.error('Failed to add worship:', result.error);
@@ -168,6 +262,86 @@ const Home = () => {
       alert('Error creating worship');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAddWorshipSave = () => {
+    let newErrors: { name?: string; time?: string } = {};
+    if (!worshipName.trim()) newErrors.name = 'Name is required';
+    if (!worshipTime) newErrors.time = 'Time is required';
+
+    if (Object.keys(newErrors).length > 0) {
+      setWorshipError(newErrors);
+      return;
+    }
+
+    setWorshipError({});
+    handleSaveWorship(worshipName, worshipTime);
+    setWorshipName('');
+    setWorshipTime('');
+    setWorshipLocation('');
+    setShowModal(false);
+  };
+
+  const handleToggleParticipants = () => {
+    if (!showParticipantsTable) {
+      setShowParticipantsTable(true);
+      handleAddParticipantRow();
+    } else {
+      handleAddParticipantRow();
+    }
+  };
+
+  const handleAddParticipantRow = () => {
+    setParticipants((prev) => [
+      { id: Date.now() + Math.random(), memberId: null, roleId: null },
+      ...prev,
+    ]);
+  };
+
+  const handleParticipantNameChange = (id: number, memberId: number | null) => {
+    setParticipants((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, memberId } : p))
+    );
+  };
+
+  const handleParticipantRoleChange = (id: number, roleId: number | null) => {
+    setParticipants((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, roleId } : p))
+    );
+  };
+
+  const handleDeleteParticipantRow = (id: number) => {
+    setParticipants((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const handleRemoveAllParticipants = () => {
+    setParticipants([]);
+    setShowParticipantsTable(false);
+  };
+
+  const handleAddTeamMembers = async (teamId: number) => {
+    setParticipantsLoading(true);
+    try {
+      const result = await getWorshipTeamMembers(teamId);
+      if (result.success) {
+        const teamMembers = result.data.teamMembers || [];
+        const newParticipants = teamMembers.map((tm) => ({
+          id: Date.now() + Math.random(), // Ensure unique ID
+          memberId: tm.member_id,
+          roleId: tm.role_id ?? null,
+        }));
+        setParticipants((prev) => [...prev, ...newParticipants]);
+        setShowParticipantsTable(true);
+      } else {
+        setParticipantsError(result.error.message || 'Failed to load team members');
+      }
+    } catch (err) {
+      setParticipantsError('An unexpected error occurred while loading team members.');
+      console.error(err);
+    } finally {
+      setParticipantsLoading(false);
+      setShowTeamsMenu(false);
     }
   };
 
@@ -238,16 +412,202 @@ const Home = () => {
             <button className="add-worship-btn" onClick={() => setShowModal(true)}>
               Add worship
             </button>
+            {showModal && (
+              <div className="add-worship-form">
+                <h3>Add worship on {selectedDate?.toDateString()}</h3>
+                <div className="field-wrapper">
+                  <div className="form-group">
+                    <label htmlFor="worship-name">Name:</label>
+                    <input
+                      id="worship-name"
+                      type="text"
+                      value={worshipName}
+                      onChange={(e) => {
+                        setWorshipName(e.target.value);
+                        setWorshipError((prev) => ({ ...prev, name: '' }));
+                      }}
+                      placeholder="Enter worship name"
+                    />
+                  </div>
+                  {worshipError.name && (
+                    <span className="error-message">{worshipError.name}</span>
+                  )}
+                </div>
+                <div className="field-wrapper">
+                  <div className="form-group">
+                    <label htmlFor="worship-time">Time:</label>
+                    <select
+                      id="worship-time"
+                      value={worshipTime}
+                      onChange={(e) => {
+                        setWorshipTime(e.target.value);
+                        setWorshipError((prev) => ({ ...prev, time: '' }));
+                      }}
+                    >
+                      <option value="">Select time</option>
+                      {worshipTimes.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {worshipError.time && (
+                    <span className="error-message">{worshipError.time}</span>
+                  )}
+                </div>
+                <div className="field-wrapper">
+                  <div className="form-group">
+                    <label htmlFor="worship-location">Location:</label>
+                    <input
+                      id="worship-location"
+                      type="text"
+                      value={worshipLocation}
+                      onChange={(e) => {
+                        setWorshipLocation(e.target.value);
+                        setWorshipError((prev) => ({ ...prev, location: '' }));
+                      }}
+                      placeholder="Enter location"
+                    />
+                  </div>
+                </div>
+                <div className="field-wrapper">
+                  <div className="form-group" style={{ justifyContent: 'flex-start' }}>
+                    <label htmlFor="participants" style={{ margin: 0, fontSize: '0.9rem', color: '#aaa', fontWeight: '500' }}>Participants:</label>
+                    {!showParticipantsTable && (
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button type="button" onClick={handleToggleParticipants} disabled={participantsLoading}>
+                          Add member
+                        </button>
+                        <button type="button" onClick={() => setShowTeamsMenu(!showTeamsMenu)} disabled={participantsLoading}>
+                          Add team
+                        </button>
+                        {showTeamsMenu && (
+                          <div style={{ position: 'absolute', top: '100%', left: 0, backgroundColor: '#fff', border: '1px solid #ddd', zIndex: 10, minWidth: '150px' }}>
+                            {teams.map((team) => (
+                              <button key={team.id} onClick={() => handleAddTeamMembers(team.id)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem' }}>
+                                {team.name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {showParticipantsTable && (
+                      <>
+                        <button type="button" onClick={handleToggleParticipants} disabled={participantsLoading}>
+                          Add member
+                        </button>
+                        <button type="button" onClick={() => setShowTeamsMenu(!showTeamsMenu)} disabled={participantsLoading}>
+                          Add team
+                        </button>
+                        {showTeamsMenu && (
+                          <div style={{ position: 'absolute', top: '100%', left: 0, backgroundColor: '#fff', border: '1px solid #ddd', zIndex: 10, minWidth: '150px' }}>
+                            {teams.map((team) => (
+                              <button key={team.id} onClick={() => handleAddTeamMembers(team.id)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem' }}>
+                                {team.name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        <button type="button" onClick={handleRemoveAllParticipants} disabled={participantsLoading}>
+                          Remove all
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  {showParticipantsTable && (
+                    <div style={{ marginTop: '0.5rem', overflowX: 'auto', maxHeight: '40vh', overflowY: 'auto', border: '1px solid #e0e0e0', borderRadius: '8px', backgroundColor: '#fff' }}>
+                      {participantsError && <p className="error-message" style={{ padding: '0.5rem', margin: 0 }}>{participantsError}</p>}
+                      {participantsLoading && <p style={{ padding: '0.5rem', margin: 0, color: '#666' }}>Loading members and roles...</p>}
+                      {!participantsLoading && (
+                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                          <thead>
+                            <tr style={{ borderBottom: '2px solid #333' }}>
+                              <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Name</th>
+                              <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Role</th>
+                              <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {participants.length === 0 ? (
+                              <tr>
+                                <td colSpan={3} style={{ padding: '0.75rem', textAlign: 'center', color: '#666' }}>
+                                  No participants added. 
+                                </td>
+                              </tr>
+                            ) : (
+                              participants.map((p) => (
+                                <tr key={p.id} style={{ borderBottom: '1px solid #e0e0e0' }}>
+                                  <td style={{ padding: '0.75rem' }}>
+                                    <select
+                                      value={p.memberId ?? ''}
+                                      onChange={(e) => handleParticipantNameChange(p.id, e.target.value ? Number(e.target.value) : null)}
+                                      style={{ width: '100%', boxSizing: 'border-box', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }}
+                                    >
+                                      <option value="">-- Select member --</option>
+                                      {members.map((m) => (
+                                        <option key={m.id} value={m.id}>
+                                          {m.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </td>
+                                  <td style={{ padding: '0.75rem' }}>
+                                    <select
+                                      value={p.roleId ?? ''}
+                                      onChange={(e) => handleParticipantRoleChange(p.id, e.target.value ? Number(e.target.value) : null)}
+                                      style={{ width: '100%', boxSizing: 'border-box', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }}
+                                    >
+                                      <option value="">-- No role --</option>
+                                      {roles.map((r) => (
+                                        <option key={r.id} value={r.id}>
+                                          {r.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </td>
+                                  <td style={{ padding: '0.75rem', textAlign: 'left' }}>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteParticipantRow(p.id)}
+                                      className="delete-member-btn"
+                                      title="Delete participant"
+                                      style={{ padding: '0.4rem', borderRadius: '4px' }}
+                                    >
+                                      ✕
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <div className="add-worship-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWorshipName('');
+                      setWorshipTime('');
+                      setWorshipError({});
+                      setShowModal(false);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button type="button" className="btn-primary" onClick={handleAddWorshipSave}>
+                    Save
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
-
-      <AddWorshipModal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        onSave={handleSaveWorship}
-        selectedDate={selectedDate}
-      />
 
       {/* {!isAuthenticated ? (
         <div className="hero-section">
