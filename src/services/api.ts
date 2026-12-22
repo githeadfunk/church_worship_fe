@@ -670,14 +670,8 @@ export async function apiUploadFile(
 export interface SongUploadFile {
   id: number;
   song_id: number;
-  key: string;
-  url: string;
-  name: string;
+  file_key: string;
   file_name?: string;
-  size: number;
-  content_type: string;
-  created_at?: string;
-  updated_at?: string;
 }
 
 /** GET /song-upload-file - fetches all song upload files, optionally filtered by song_id */

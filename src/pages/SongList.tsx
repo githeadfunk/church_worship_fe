@@ -81,6 +81,8 @@ const SongList = () => {
           uploads: [],
           upload_files: s.upload_files
         })));
+          console.log('upload_files::: ', list.upload_files);
+
       } else setError(res.error.message || 'Failed to load');
     } catch { setError('Unexpected error occurred'); }
     finally { setLoading(false); }
@@ -311,13 +313,13 @@ const SongList = () => {
                               {d.upload_files.map(file => (
                                 <div key={file.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '0.2rem 0.4rem', backgroundColor: '#fff', borderRadius: '4px', border: '1px solid #eee' }}>
                                   <a 
-                                     href={`${UPLOAD_BASE}${(file as any).key?.startsWith('/') ? '' : '/'}${(file as any).key || ''}`} 
+                                     href={`${UPLOAD_BASE}${(file.file_key || (file as any).key || '').startsWith('/') ? '' : '/'}${file.file_key || (file as any).key || ''}`} 
                                     target="_blank" 
                                     rel="noopener noreferrer" 
                                     style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                                    title={file.file_name || file.name}
+                                    title={file.file_name}
                                   >
-                                    {file.file_name || file.name}
+                                    {file.file_name}
                                   </a>
                                   {d.isEditing && (
                                     <button 
@@ -368,8 +370,8 @@ const SongList = () => {
                               <ul style={{ margin: '0.25rem 0 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
                                 {d.upload_files.map(file => (
                                   <li key={file.id}>
-                                    <a href={`${UPLOAD_BASE}${file.file_key?.startsWith('/') ? '' : '/'}${file.file_key || ''}`} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
-                                      {file.file_name || file.name}
+                                    <a href={`${UPLOAD_BASE}${(file.file_key || (file as any).key || '').startsWith('/') ? '' : '/'}${file.file_key || (file as any).key || ''}`} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
+                                      {file.file_name}
                                     </a>
                                   </li>
                                 ))}
