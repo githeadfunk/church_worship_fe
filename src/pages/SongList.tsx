@@ -426,19 +426,41 @@ const SongList = () => {
 
                       {/* File upload section */}
                       {d.isEditing && (
-                        <div style={{ marginTop: '0.5rem', padding: '0.5rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                          <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem' }}>File Upload:</h4>
-                          <input
-                            type="file"
-                            multiple
-                            onChange={(e) => {
-                              if (e.target.files) handleUploadFiles(d.id, Array.from(e.target.files));
-                              e.target.value = '';
-                            }}
-                            style={{ marginBottom: '0.5rem', fontSize: '0.8rem' }}
-                          />
+                        <div
+                          style={{ marginTop: '0.5rem', padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1' }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}
+                          onDragEnter={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                              handleUploadFiles(d.id, Array.from(e.dataTransfer.files));
+                            }
+                          }}
+                        >
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                            <h4 style={{ margin: 0, fontSize: '0.8rem' }}>File Upload:</h4>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                              <input
+                                type="file"
+                                multiple
+                                onChange={(e) => {
+                                  if (e.target.files) handleUploadFiles(d.id, Array.from(e.target.files));
+                                  e.target.value = '';
+                                }}
+                                style={{ fontSize: '0.8rem' }}
+                              />
+                              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>or drag & drop files anywhere in this box</span>
+                            </div>
+                          </div>
                           {d.uploads.length > 0 && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', marginTop: '0.5rem' }}>
                               {d.uploads.map(u => (
                                 <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '0.2rem 0.4rem', backgroundColor: '#fff', borderRadius: '4px', border: '1px solid #eee' }}>
                                   <span title={u.file.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: '0.5rem' }}>
