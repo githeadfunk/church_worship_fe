@@ -368,7 +368,7 @@ const SongList = () => {
                               <ul style={{ margin: '0.25rem 0 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
                                 {d.upload_files.map(file => (
                                   <li key={file.id}>
-                                    <a href={`${UPLOAD_BASE}${file.key?.startsWith('/') ? '' : '/'}${file.key || ''}`} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
+                                    <a href={`${UPLOAD_BASE}${file.file_key?.startsWith('/') ? '' : '/'}${file.file_key || ''}`} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
                                       {file.file_name || file.name}
                                     </a>
                                   </li>
