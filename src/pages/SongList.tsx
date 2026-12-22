@@ -8,10 +8,12 @@ import {
   deleteSong,
   apiUploadFile,
   createSongUploadFile,
+  deleteSongUploadFile,
   Song,
   SongUploadFile,
   ApiResponse,
   UploadFileResult,
+  UPLOAD_BASE,
 } from '../services/api';
 import '../components/AddWorshipModal.css';
 
@@ -218,6 +220,31 @@ const SongList = () => {
     }
   };
 
+  const handleDeleteExistingFile = async (songId: number, fileId: number) => {
+    if (!window.confirm('Delete this file?')) return;
+    setSaving(true);
+    try {
+      const res = await deleteSongUploadFile(fileId);
+      if (res.success) {
+        setDrafts(prev => prev.map(d => {
+            if (d.id === songId) {
+                return {
+                    ...d,
+                    upload_files: d.upload_files?.filter(f => f.id !== fileId)
+                };
+            }
+            return d;
+        }));
+      } else {
+        setError(res.error.message || 'Failed to delete file');
+      }
+    } catch {
+      setError('Failed to delete file');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="page song-list-page">
       <h1>Song List</h1>
@@ -259,6 +286,83 @@ const SongList = () => {
                         </div>
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    {/* Consolidated Files Display */}
+                    {( (d.upload_files && d.upload_files.length > 0) || (d.isEditing) ) && (
+                      <div style={{ marginTop: '0.5rem', padding: '0.5rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                          <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.8rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            Files:
+                            {d.isEditing && (
+                              <input 
+                                type="file" 
+                                multiple 
+                                onChange={(e) => {
+                                    if (e.target.files) handleUploadFiles(d.id, Array.from(e.target.files));
+                                    e.target.value = '';
+                                }} 
+                                style={{ fontSize: '0.7rem', maxWidth: '150px' }}
+                              />
+                            )}
+                          </h4>
+                          
+                          {/* Existing Files */}
+                          {d.upload_files && d.upload_files.length > 0 && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                              {(() => { console.log('Upload files:', d.upload_files); return null; })()}
+                              {d.upload_files.map(file => (
+                                <div key={file.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '0.2rem 0.4rem', backgroundColor: '#fff', borderRadius: '4px', border: '1px solid #eee' }}>
+                                  <a 
+                                    href={(() => {
+  const f = file as any;
+  const fileUrl = f.url || f.key || f.file_url || f.path || f.href || f.link || f.download_url || f.public_url || f.signed_url;
+  if (!fileUrl) return '#';
+  return fileUrl.startsWith('http') ? fileUrl : `${UPLOAD_BASE}${fileUrl.startsWith('/') ? '' : '/'}${fileUrl}`;
+})()} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer" 
+                                    style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                                    title={file.file_name || file.name}
+                                  >
+                                    {file.file_name || file.name}
+                                  </a>
+                                  {d.isEditing && (
+                                    <button 
+                                      onClick={() => handleDeleteExistingFile(d.id, file.id)} 
+                                      disabled={saving}
+                                      style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: '0 4px', fontSize: '0.7rem' }}
+                                    >
+                                      Remove
+                                    </button>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* New Uploads (only show when editing) */}
+                          {d.isEditing && d.uploads.length > 0 && (
+                              <div style={{ marginTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.3rem', borderTop: '1px dashed #e2e8f0', paddingTop: '0.5rem' }}>
+                                  {d.uploads.map(u => (
+                                      <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '0.2rem 0.4rem', backgroundColor: '#fff', borderRadius: '4px', border: '1px solid #eee' }}>
+                                          <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: '0.5rem' }}>
+                                            {u.status === 'done' && u.data ? (
+                                              <a href={(u.data.url || u.data.key || '').startsWith('http') ? (u.data.url || u.data.key) : `${UPLOAD_BASE}${(u.data.url || u.data.key || '').startsWith('/') ? '' : '/'}${u.data.url || u.data.key}`} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 500 }}>
+                                                {u.file.name}
+                                              </a>
+                                            ) : (
+                                              <span>{u.file.name} <small style={{ color: u.status === 'error' ? '#ef4444' : '#64748b' }}>({u.status})</small></span>
+                                            )}
+                                          </div>
+                                          <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }}>
+                                              {u.status === 'error' && <button onClick={() => handleRetry(d.id, u.id)} style={{ fontSize: '0.7rem' }}>Retry</button>}
+                                              <button onClick={() => handleRemoveUpload(d.id, u.id)} style={{ fontSize: '0.7rem' }}>Remove</button>
+                                          </div>
+                                      </div>
+                                  ))}
+                              </div>
+                          )}
+                      </div>
+                    )}
+
                           <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600 }}>{d.name || '(No Name)'}</h4>
                           <div style={{ fontSize: '0.9rem', color: '#475569' }}>
                             <span style={{ fontWeight: 500 }}>Pattern:</span> {d.pattern || '(None)'}
