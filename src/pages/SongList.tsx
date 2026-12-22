@@ -14,8 +14,11 @@ import {
   ApiResponse,
   UploadFileResult,
   UPLOAD_BASE,
+  UPLOAD_API_BASE,
 } from '../services/api';
 import '../components/AddWorshipModal.css';
+
+const getFileUrl = (key: string) => `${UPLOAD_API_BASE}/files/${encodeURIComponent(key)}`;
 
 interface SongDraft {
   id: number;
@@ -81,7 +84,6 @@ const SongList = () => {
           uploads: [],
           upload_files: s.upload_files
         })));
-          console.log('upload_files::: ', list.upload_files);
 
       } else setError(res.error.message || 'Failed to load');
     } catch { setError('Unexpected error occurred'); }
@@ -168,27 +170,34 @@ const SongList = () => {
     }
     updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'uploading' } : r)));
     try {
+      // 1) Upload to Cloudflare/R2 and wait for the response containing the file key.
       const res: ApiResponse<UploadFileResult> = await apiUploadFile('/upload', rec.file, { songId: String(songId) });
       if (!res.success) {
         const msg = res.error.message || 'Upload failed';
         updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'error', error: msg } : r)));
-      } else if (res.data) {
-        // Call /song-upload-file
-        const songUploadRes = await createSongUploadFile({
-            song_id: songId,
-            file_key: res.data.key,
-            file_name: rec.file.name
-        } as any);
-        
-        if (!songUploadRes.success) {
-            const msg = songUploadRes.error.message || 'Failed to link upload to song';
-            updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'error', error: msg } : r)));
-        } else {
-            updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'done', data: res.data } : r)));
-        }
-      } else {
-        const msg = 'Upload failed';
+        return;
+      }
+
+      // 2) Only proceed once the Cloudflare upload response has given us a key.
+      const fileKey = res.data?.key;
+      if (!fileKey) {
+        const msg = 'Upload response did not include a file key';
         updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'error', error: msg } : r)));
+        return;
+      }
+
+      // 3) Wait for /song-upload-file to finish before marking the upload done.
+      const songUploadRes = await createSongUploadFile({
+        song_id: songId,
+        file_key: fileKey,
+        file_name: rec.file.name
+      });
+
+      if (!songUploadRes.success) {
+        const msg = songUploadRes.error.message || 'Failed to link upload to song';
+        updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'error', error: msg } : r)));
+      } else {
+        updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'done', data: res.data } : r)));
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unexpected upload error';
@@ -309,11 +318,10 @@ const SongList = () => {
                           {/* Existing Files */}
                           {d.upload_files && d.upload_files.length > 0 && (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-                              {(() => { console.log('Upload files:', d.upload_files); return null; })()}
                               {d.upload_files.map(file => (
                                 <div key={file.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '0.2rem 0.4rem', backgroundColor: '#fff', borderRadius: '4px', border: '1px solid #eee' }}>
                                   <a 
-                                     href={`${UPLOAD_BASE}${(file.file_key || (file as any).key || '').startsWith('/') ? '' : '/'}${file.file_key || (file as any).key || ''}`} 
+                                     href={getFileUrl(file.file_key || (file as any).key || '')} 
                                     target="_blank" 
                                     rel="noopener noreferrer" 
                                     style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
@@ -342,7 +350,7 @@ const SongList = () => {
                                       <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '0.2rem 0.4rem', backgroundColor: '#fff', borderRadius: '4px', border: '1px solid #eee' }}>
                                           <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: '0.5rem' }}>
                                             {u.status === 'done' && u.data ? (
-                                              <a href={(u.data.url || u.data.key || '').startsWith('http') ? (u.data.url || u.data.key) : `${UPLOAD_BASE}${(u.data.url || u.data.key || '').startsWith('/') ? '' : '/'}${u.data.url || u.data.key}`} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 500 }}>
+                                              <a href={u.data.key ? getFileUrl(u.data.key) : ((u.data.url || '').startsWith('http') ? (u.data.url || '') : '')} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 500 }}>
                                                 {u.file.name}
                                               </a>
                                             ) : (
@@ -370,7 +378,7 @@ const SongList = () => {
                               <ul style={{ margin: '0.25rem 0 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
                                 {d.upload_files.map(file => (
                                   <li key={file.id}>
-                                    <a href={`${UPLOAD_BASE}${(file.file_key || (file as any).key || '').startsWith('/') ? '' : '/'}${file.file_key || (file as any).key || ''}`} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
+                                    <a href={getFileUrl(file.file_key || (file as any).key || '')} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
                                       {file.file_name}
                                     </a>
                                   </li>
@@ -401,7 +409,7 @@ const SongList = () => {
                                       <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '0.2rem', backgroundColor: '#fff', borderRadius: '4px' }}>
                                           <span title={u.file.name} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginRight: '0.5rem' }}>{u.file.name} ({u.status})</span>
                                           <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }}>
-                                              {u.status === 'done' && u.data && <a href={u.data.url} target="_blank" rel="noopener noreferrer">Download</a>}
+                                              {u.status === 'done' && u.data && <a href={u.data.key ? getFileUrl(u.data.key) : u.data.url} target="_blank" rel="noopener noreferrer">Download</a>}
                                               {u.status === 'error' && <button onClick={() => handleRetry(d.id, u.id)}>Retry</button>}
                                               <button onClick={() => handleRemoveUpload(d.id, u.id)}>Remove</button>
                                           </div>

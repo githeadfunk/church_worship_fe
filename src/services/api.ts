@@ -1,5 +1,6 @@
 export const API_BASE = import.meta.env.VITE_API_URL || '';
 export const UPLOAD_BASE = import.meta.env.VITE_UPLOAD_URL || API_BASE;
+export const UPLOAD_API_BASE = import.meta.env.VITE_UPLOAD_API_URL || API_BASE;
 console.log('API_BASE:', import.meta.env);
 
 // ---------------------------------------------------------------------------
@@ -632,7 +633,7 @@ export async function apiUploadFile(
     },
   };
 
-  const url = `${UPLOAD_BASE}${path}`;
+  const url = `${UPLOAD_API_BASE}${path}`;
   console.log('path::: ', path);
   console.log(`apiUploadFile: ${url}, file:`, file.name, file.size);
   const response = await fetch(url, config);
@@ -660,7 +661,13 @@ export async function apiUploadFile(
     };
   }
 
-  return { success: true, data: result };
+  // The Cloudflare upload endpoint returns { success: true, data: UploadFileResult }.
+  // Unwrap it so this function's ApiResponse<UploadFileResult> contract is accurate.
+  const payload = result && typeof result === 'object' && 'data' in result
+    ? (result as { data: UploadFileResult }).data
+    : result;
+
+  return { success: true, data: payload };
 }
 
 // ---------------------------------------------------------------------------

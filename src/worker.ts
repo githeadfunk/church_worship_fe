@@ -77,7 +77,7 @@ async function handleUpload(request: Request, env: Env): Promise<Response> {
     success: true,
     data: {
       key,
-      url: `/api/files/${encodeURIComponent(key)}`,
+      url: `${new URL(request.url).origin}/api/files/${encodeURIComponent(key)}`,
       name: String(file.name),
       size: file.size,
       contentType: file.type || 'application/octet-stream',
