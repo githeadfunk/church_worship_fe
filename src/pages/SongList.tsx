@@ -10,6 +10,7 @@ import {
   apiUploadFile,
   createSongUploadFile,
   deleteSongUploadFile,
+  getSongUploadFiles,
   apiDeleteFile,
   Song,
   SongUploadFile,
@@ -107,7 +108,82 @@ const SongList = () => {
     } : d));
   };
 
-  const getFileKey = (file: SongUploadFile) => file.file_key || (file as any).key;
+  const getFileKey = (file: SongUploadFile) =>
+    file.file_key || (file as any).key || (file as any).fileKey;
+
+  const getFileName = (file: SongUploadFile) =>
+    file.file_name || (file as any).fileName || (file as any).name;
+
+  const getSongId = (file: SongUploadFile) =>
+    Number((file as any).song_id ?? (file as any).songId);
+
+  const isValidFileId = (id: unknown): id is number =>
+    id != null && !isNaN(Number(id)) && Number(id) > 0;
+
+  const sameFileKey = (a: string | undefined, b: string | undefined) => {
+    if (!a || !b) return false;
+    const normalize = (value: string) => {
+      try { return decodeURIComponent(value); } catch { return value; }
+    };
+    return normalize(a.trim()) === normalize(b.trim());
+  };
+
+  const resolveSongFileId = async (
+    songId: number,
+    fileKey: string,
+    fileName?: string
+  ): Promise<number | null> => {
+    const findIn = (files: SongUploadFile[]): number | null => {
+      const byKey = files.find(f => isValidFileId(f.id) && sameFileKey(getFileKey(f), fileKey));
+      if (byKey) return byKey.id;
+
+      const songFiles = files.filter(f => getSongId(f) === Number(songId));
+      const byName = songFiles.find(f =>
+        isValidFileId(f.id) &&
+        !!fileName && !!getFileName(f) && getFileName(f) === fileName
+      );
+      if (byName) return byName.id;
+
+      if (songFiles.length === 1 && isValidFileId(songFiles[0].id)) {
+        return songFiles[0].id;
+      }
+      return null;
+    };
+
+    const sources: SongUploadFile[] = [];
+    const push = (files: SongUploadFile[] | undefined | null) => {
+      if (Array.isArray(files)) sources.push(...files);
+    };
+
+    const filtered = await getSongUploadFiles(songId);
+    if (filtered.success) {
+      push(filtered.data.files);
+      const id = findIn(filtered.data.files);
+      if (id != null) return id;
+    }
+
+    const all = await getSongUploadFiles();
+    if (all.success) {
+      push(all.data.files);
+      const id = findIn(all.data.files);
+      if (id != null) return id;
+    }
+
+    const songRes = await getSong(songId);
+    if (songRes.success && Array.isArray(songRes.data?.upload_files)) {
+      push(songRes.data.upload_files);
+      const id = findIn(songRes.data.upload_files);
+      if (id != null) return id;
+    }
+
+    console.warn('Could not resolve song upload file id', {
+      songId,
+      fileKey,
+      fileName,
+      sources,
+    });
+    return null;
+  };
 
   const hasUploadFile = (files: SongUploadFile[], file: SongUploadFile) =>
     files.some(f =>
@@ -117,16 +193,51 @@ const SongList = () => {
 
   const mergeUploadFiles = (serverFiles: SongUploadFile[], localFiles: SongUploadFile[]) => {
     const merged = [...serverFiles];
-    for (const file of localFiles) {
-      if (!hasUploadFile(merged, file)) merged.push(file);
+    for (const local of localFiles) {
+      const existingIndex = merged.findIndex(f => {
+        const localId = local.id;
+        const localKey = getFileKey(local);
+        return (localId != null && f.id === localId) ||
+          (localKey && getFileKey(f) === localKey);
+      });
+
+      if (existingIndex === -1) {
+        merged.push(local);
+        continue;
+      }
+
+      const existing = merged[existingIndex];
+      // When the server list lacks the record id but the upload response has
+      // it, prefer the local copy so DELETE /song-upload-file/:id has an id.
+      merged[existingIndex] = !isValidFileId(existing.id) && isValidFileId(local.id)
+        ? { ...existing, ...local }
+        : {
+            ...existing,
+            ...local,
+            id: existing.id ?? local.id,
+            file_key: existing.file_key || local.file_key,
+            file_name: existing.file_name || local.file_name,
+          };
     }
     return merged;
   };
 
   const ensureUploadFile = (files: SongUploadFile[], file: SongUploadFile, fallbackName: string) => {
-    const normalized = { ...file, file_name: file.file_name || fallbackName };
-    return hasUploadFile(files, normalized) ? files : [...files, normalized];
-  };
+  const normalized = { ...file, file_name: file.file_name || fallbackName };
+  const index = files.findIndex(f =>
+    (isValidFileId(normalized.id) && f.id === normalized.id) ||
+    (!!getFileKey(normalized) && sameFileKey(getFileKey(f), getFileKey(normalized)))
+  );
+  if (index === -1) return [...files, normalized];
+
+  const existing = files[index];
+  // If the server row is missing its id but the create response has it, keep
+  // the id so DELETE /song-upload-file/:id can still be called.
+  if (!isValidFileId(existing.id) && isValidFileId(normalized.id)) {
+    return files.map((f, i) => (i === index ? { ...f, ...normalized, id: normalized.id } : f));
+  }
+  return files;
+};
 
   const normalizeLinkedFile = (files: SongUploadFile[], linkedFile: SongUploadFile, fallbackName: string) =>
     files.map(file => hasUploadFile([file], linkedFile)
@@ -158,9 +269,20 @@ const SongList = () => {
         fallbackName
       );
 
-    // Prefer the authoritative single-song response. If it does not include
-    // the new file, merge the linked record rather than leaving the upload
-    // visible only in the in-progress upload list.
+    // Prefer the dedicated song-upload-file list so the merged entries carry
+    // the backend record id (needed by DELETE /song-upload-file/:id).
+    const filesRes = await getSongUploadFiles(songId);
+    if (filesRes.success) {
+      const serverFiles = filesRes.data.files;
+      if (Array.isArray(serverFiles)) {
+        return withLinked(serverFiles);
+      }
+      return withLinked(currentFiles);
+    }
+
+    // Fallback to the single-song response. If it does not include the new
+    // file, merge the linked record rather than leaving the upload visible
+    // only in the in-progress upload list.
     const refreshed = await getSong(songId);
     if (refreshed.success) {
       const serverFiles = refreshed.data?.upload_files;
@@ -331,19 +453,28 @@ const SongList = () => {
     if (!window.confirm('Delete this file?')) return;
     setSaving(true);
     try {
-      // 1) Delete database record if fileObj has a valid numeric id
-      const fileId = fileObj.id;
-      if (fileId != null && fileId > 0) {
-        const res = await deleteSongUploadFile(fileId);
-        if (!res.success) {
+      const fileKey = fileObj.file_key || (fileObj as any).key;
+
+      // 1) Resolve the backend record id (newly uploaded records may be
+      // merged into the UI without an id) and delete it from /song-upload-file.
+      let fileId = fileObj.id;
+      if (!isValidFileId(fileId) && fileKey) {
+        fileId = await resolveSongFileId(songId, fileKey, fileObj.file_name) ?? fileId;
+      }
+
+      if (isValidFileId(fileId)) {
+        console.log('Deleting song upload file:', { songId, fileId, fileKey });
+        const res = await deleteSongUploadFile(Number(fileId));
+        if (!res.success && res.error.status !== 404) {
           setError(res.error.message || 'Failed to delete file record');
           setSaving(false);
           return;
         }
+      } else if (fileKey) {
+        console.warn('No database record found for this file key; removing from R2 only.');
       }
 
       // 2) Delete file from Cloudflare R2
-      const fileKey = fileObj.file_key || (fileObj as any).key;
       if (fileKey) {
         const cfRes = await apiDeleteFile(fileKey);
         if (!cfRes.success) {

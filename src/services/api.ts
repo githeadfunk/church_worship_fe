@@ -707,7 +707,11 @@ export async function getSongUploadFiles(
   const path = query ? `/song-upload-file?${query}` : '/song-upload-file';
   const result = await apiGet<any>(path, options);
   if (result.success) {
-    const files = result.data.files || (Array.isArray(result.data) ? result.data : []);
+    // The backend wraps the list in `song_upload_files`. Normalize that (and
+    // bare arrays / `files`) to the `files` shape the rest of the app expects.
+    const files = Array.isArray(result.data)
+      ? result.data
+      : result.data?.song_upload_files ?? result.data?.files ?? [];
     return { ...result, data: { files } };
   }
   return result;
@@ -718,7 +722,16 @@ export async function createSongUploadFile(
   file: Omit<SongUploadFile, 'id' | 'created_at' | 'updated_at'>,
   options?: ApiRequestOptions
 ): Promise<ApiResponse<SongUploadFile>> {
-  return apiPost<SongUploadFile>('/song-upload-file', file, options);
+  const result = await apiPost<any>('/song-upload-file', file, options);
+  if (result.success) {
+    // The backend returns the created row nested under `song_upload_file`.
+    // Unwrap it so callers get the record (including its id) directly.
+    const created = result.data?.song_upload_file ?? result.data;
+    if (created && typeof created === 'object') {
+      return { ...result, data: created as SongUploadFile };
+    }
+  }
+  return result;
 }
 
 /** PUT /song-upload-file/:id - updates an existing song upload file record */
