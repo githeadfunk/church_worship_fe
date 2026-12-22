@@ -311,12 +311,7 @@ const SongList = () => {
                               {d.upload_files.map(file => (
                                 <div key={file.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', padding: '0.2rem 0.4rem', backgroundColor: '#fff', borderRadius: '4px', border: '1px solid #eee' }}>
                                   <a 
-                                    href={(() => {
-  const f = file as any;
-  const fileUrl = f.url || f.key || f.file_url || f.path || f.href || f.link || f.download_url || f.public_url || f.signed_url;
-  if (!fileUrl) return '#';
-  return fileUrl.startsWith('http') ? fileUrl : `${UPLOAD_BASE}${fileUrl.startsWith('/') ? '' : '/'}${fileUrl}`;
-})()} 
+                                     href={`${UPLOAD_BASE}${(file as any).key?.startsWith('/') ? '' : '/'}${(file as any).key || ''}`} 
                                     target="_blank" 
                                     rel="noopener noreferrer" 
                                     style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
@@ -373,7 +368,7 @@ const SongList = () => {
                               <ul style={{ margin: '0.25rem 0 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
                                 {d.upload_files.map(file => (
                                   <li key={file.id}>
-                                    <a href={file.url} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
+                                    <a href={`${UPLOAD_BASE}${file.key?.startsWith('/') ? '' : '/'}${file.key || ''}`} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
                                       {file.file_name || file.name}
                                     </a>
                                   </li>

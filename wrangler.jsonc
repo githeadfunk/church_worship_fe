@@ -8,7 +8,7 @@
     "binding": "ASSETS"
   },
   "r2_buckets": [
-    { "binding": "SONG_FILES", "bucket_name": "church-worship-songs" }
+    { "binding": "SONG_FILES", "bucket_name": "church-worship-bucket" }
   ],
   "observability": {
     "enabled": true
