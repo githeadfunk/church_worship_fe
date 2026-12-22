@@ -739,4 +739,53 @@ export async function deleteSongUploadFile(
 }
 
 
+export async function apiDeleteFile(
+  fileKey: string,
+  options?: ApiRequestOptions & { token?: string }
+): Promise<ApiResponse<any>> {
+  const resolvedToken = await resolveToken(options?.token);
+  if (!resolvedToken) {
+    return {
+      success: false,
+      error: {
+        message: 'Authentication required. Please log in again.',
+        status: 401,
+      },
+    };
+  }
+  const url = `${UPLOAD_API_BASE}/files/${encodeURIComponent(fileKey)}`;
+  const response = await fetch(url, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${resolvedToken}`,
+    },
+  });
+
+  let result: any = null;
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    try {
+      result = await response.json();
+    } catch {
+      result = null;
+    }
+  }
+
+  if (!response.ok) {
+    return {
+      success: false,
+      error: {
+        message:
+          result && typeof result === 'object' && 'message' in result
+            ? (result as { message: string }).message
+            : `API error: ${response.status}`,
+        status: response.status,
+      },
+    };
+  }
+
+  return { success: true, data: result?.data ?? result };
+}
+
+
 

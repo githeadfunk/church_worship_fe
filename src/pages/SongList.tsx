@@ -10,6 +10,7 @@ import {
   apiUploadFile,
   createSongUploadFile,
   deleteSongUploadFile,
+  apiDeleteFile,
   Song,
   SongUploadFile,
   ApiResponse,
@@ -326,24 +327,40 @@ const SongList = () => {
     }
   };
 
-  const handleDeleteExistingFile = async (songId: number, fileId: number) => {
+  const handleDeleteExistingFile = async (songId: number, fileObj: SongUploadFile) => {
     if (!window.confirm('Delete this file?')) return;
     setSaving(true);
     try {
-      const res = await deleteSongUploadFile(fileId);
-      if (res.success) {
-        setDrafts(prev => prev.map(d => {
-            if (d.id === songId) {
-                return {
-                    ...d,
-                    upload_files: d.upload_files?.filter(f => f.id !== fileId)
-                };
-            }
-            return d;
-        }));
-      } else {
-        setError(res.error.message || 'Failed to delete file');
+      // 1) Delete database record if fileObj has a valid numeric id
+      const fileId = fileObj.id;
+      if (fileId != null && fileId > 0) {
+        const res = await deleteSongUploadFile(fileId);
+        if (!res.success) {
+          setError(res.error.message || 'Failed to delete file record');
+          setSaving(false);
+          return;
+        }
       }
+
+      // 2) Delete file from Cloudflare R2
+      const fileKey = fileObj.file_key || (fileObj as any).key;
+      if (fileKey) {
+        const cfRes = await apiDeleteFile(fileKey);
+        if (!cfRes.success) {
+          console.warn('Failed to delete file from Cloudflare:', cfRes.error.message);
+        }
+      }
+
+      // 3) Update local state
+      setDrafts(prev => prev.map(d => {
+          if (d.id === songId) {
+              return {
+                  ...d,
+                  upload_files: d.upload_files?.filter(f => f !== fileObj && f.id !== fileObj.id && (fileKey ? f.file_key !== fileKey : true))
+              };
+          }
+          return d;
+      }));
     } catch {
       setError('Failed to delete file');
     } finally {
@@ -411,7 +428,7 @@ const SongList = () => {
                                 </a>
                                 {d.isEditing && (
                                   <button
-                                    onClick={() => handleDeleteExistingFile(d.id, file.id)}
+                                    onClick={() => handleDeleteExistingFile(d.id, file)}
                                     disabled={saving}
                                     style={{ color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer', padding: '0 4px', fontSize: '0.7rem' }}
                                   >
