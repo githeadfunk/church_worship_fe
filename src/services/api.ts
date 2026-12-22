@@ -557,6 +557,21 @@ export async function getSongs(
   return result;
 }
 
+/** GET /song/:id - fetches a single song */
+export async function getSong(
+  id: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<Song>> {
+  const result = await apiGet<any>(`/song/${id}`, options);
+  if (result.success) {
+    const song = result.data.song || result.data.data || result.data;
+    if (song && typeof song === 'object') {
+      return { ...result, data: song };
+    }
+  }
+  return result;
+}
+
 /** POST /song - creates a new song */
 export async function createSong(
   song: Omit<Song, 'id' | 'created_at' | 'updated_at'>,
