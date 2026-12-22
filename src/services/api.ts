@@ -1,4 +1,5 @@
 export const API_BASE = import.meta.env.VITE_API_URL || '';
+export const UPLOAD_BASE = import.meta.env.VITE_UPLOAD_URL || API_BASE;
 console.log('API_BASE:', import.meta.env);
 
 // ---------------------------------------------------------------------------
@@ -78,11 +79,18 @@ export async function getAccessToken(): Promise<string> {
 /**
  * Resolve the bearer token: explicit token > configured provider > undefined.
  */
-async function resolveToken(token?: string): Promise<string | undefined> {
+export async function resolveToken(token?: string): Promise<string | undefined> {
   if (token) return token;
   if (getAccessTokenSilentlyFn) {
-    const resolved = await getAccessTokenSilentlyFn();
-    return resolved ?? undefined;
+    try {
+      const resolved = await getAccessTokenSilentlyFn();
+      return resolved ?? undefined;
+    } catch {
+      // Silent token acquisition failed (e.g. expired session, not authenticated).
+      // Return undefined so the caller can surface a clear auth-required error
+      // instead of crashing or sending an unauthenticated request.
+      return undefined;
+    }
   }
   return undefined;
 }
@@ -571,5 +579,146 @@ export async function deleteSong(
 ): Promise<ApiResponse<any>> {
   return apiDelete(`/song/${id}`, options);
 }
+
+// ---------------------------------------------------------------------------
+// File upload (Cloudflare R2 via API)
+// ---------------------------------------------------------------------------
+
+export interface UploadFileResult {
+  key: string;
+  url: string;
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+/**
+ * POST a single file as `multipart/form-data` to the API.
+ *
+ * Intentionally does NOT set a `Content-Type` header so the browser can
+ * attach the correct `multipart/form-data; boundary=...` value. Reuses the
+ * configured Auth0 access token provider for the Bearer token.
+ */
+export async function apiUploadFile(
+  path: string,
+  file: File,
+  options?: ApiRequestOptions & { songId?: string | null },
+): Promise<ApiResponse<UploadFileResult>> {
+  const resolvedToken = await resolveToken(options?.token);
+  const formData = new FormData();
+  formData.append('file', file);
+  if (options?.songId) {
+    formData.append('songId', options.songId);
+  }
+  console.log('formData::: ', formData);
+
+  if (!resolvedToken) {
+    return {
+      success: false,
+      error: {
+        message: 'Authentication required. Please log in again.',
+        status: 401,
+      },
+    };
+  }
+
+  const config: RequestInit = {
+    method: 'POST',
+    body: formData,
+    headers: {
+      // No 'Content-Type' here — the browser sets the multipart boundary.
+      Authorization: `Bearer ${resolvedToken}`,
+    },
+  };
+
+  const url = `${UPLOAD_BASE}${path}`;
+  console.log('path::: ', path);
+  console.log(`apiUploadFile: ${url}, file:`, file.name, file.size);
+  const response = await fetch(url, config);
+
+  let result: any = null;
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    try {
+      result = await response.json();
+    } catch {
+      result = null;
+    }
+  }
+
+  if (!response.ok) {
+    return {
+      success: false,
+      error: {
+        message:
+          result && typeof result === 'object' && 'message' in result
+            ? (result as { message: string }).message
+            : `API error: ${response.status}`,
+        status: response.status,
+      },
+    };
+  }
+
+  return { success: true, data: result };
+}
+
+// ---------------------------------------------------------------------------
+// Song-Upload-File-specific requests
+// ---------------------------------------------------------------------------
+
+export interface SongUploadFile {
+  id: number;
+  song_id: number;
+  key: string;
+  url: string;
+  name: string;
+  size: number;
+  content_type: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+/** GET /song-upload-file - fetches all song upload files, optionally filtered by song_id */
+export async function getSongUploadFiles(
+  songId?: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<{ files: SongUploadFile[] }>> {
+  const params = new URLSearchParams();
+  if (songId != null) params.set('song_id', String(songId));
+  const query = params.toString();
+  const path = query ? `/song-upload-file?${query}` : '/song-upload-file';
+  const result = await apiGet<any>(path, options);
+  if (result.success) {
+    const files = result.data.files || (Array.isArray(result.data) ? result.data : []);
+    return { ...result, data: { files } };
+  }
+  return result;
+}
+
+/** POST /song-upload-file - creates a new song upload file record */
+export async function createSongUploadFile(
+  file: Omit<SongUploadFile, 'id' | 'created_at' | 'updated_at'>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<SongUploadFile>> {
+  return apiPost<SongUploadFile>('/song-upload-file', file, options);
+}
+
+/** PUT /song-upload-file/:id - updates an existing song upload file record */
+export async function updateSongUploadFile(
+  id: number,
+  file: Partial<Omit<SongUploadFile, 'id' | 'created_at' | 'updated_at'>>,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<SongUploadFile>> {
+  return apiPut<SongUploadFile>(`/song-upload-file/${id}`, file, options);
+}
+
+/** DELETE /song-upload-file/:id - deletes a song upload file record */
+export async function deleteSongUploadFile(
+  id: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<any>> {
+  return apiDelete(`/song-upload-file/${id}`, options);
+}
+
 
 

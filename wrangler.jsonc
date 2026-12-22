@@ -7,6 +7,9 @@
     "directory": "./dist",
     "binding": "ASSETS"
   },
+  "r2_buckets": [
+    { "binding": "SONG_FILES", "bucket_name": "church-worship-songs" }
+  ],
   "observability": {
     "enabled": true
   }
