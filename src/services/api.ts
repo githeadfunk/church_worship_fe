@@ -533,6 +533,7 @@ export interface Song {
   id: number;
   name: string;
   pattern?: string;
+  upload_files?: SongUploadFile[];
 }
 
 /** GET /song - fetches all songs, optionally filtered by name */
@@ -672,6 +673,7 @@ export interface SongUploadFile {
   key: string;
   url: string;
   name: string;
+  file_name?: string;
   size: number;
   content_type: string;
   created_at?: string;

@@ -9,6 +9,7 @@ import {
   apiUploadFile,
   createSongUploadFile,
   Song,
+  SongUploadFile,
   ApiResponse,
   UploadFileResult,
 } from '../services/api';
@@ -23,6 +24,7 @@ interface SongDraft {
   isNew?: boolean;
   isEditing?: boolean;
   uploads: UploadRecord[];
+  upload_files?: SongUploadFile[];
 }
 
 interface UploadRecord {
@@ -67,7 +69,16 @@ const SongList = () => {
         let list = res.data.songs || [];
         if (nF) list = list.filter(s => s.name.toLowerCase().includes(nF.toLowerCase()));
         setSongs(list);
-        setDrafts(list.map(s => ({ id: s.id, name: s.name, pattern: s.pattern ?? '', originalName: s.name, originalPattern: s.pattern ?? '', isEditing: false, uploads: [] })));
+        setDrafts(list.map(s => ({ 
+          id: s.id, 
+          name: s.name, 
+          pattern: s.pattern ?? '', 
+          originalName: s.name, 
+          originalPattern: s.pattern ?? '', 
+          isEditing: false, 
+          uploads: [],
+          upload_files: s.upload_files
+        })));
       } else setError(res.error.message || 'Failed to load');
     } catch { setError('Unexpected error occurred'); }
     finally { setLoading(false); }
@@ -252,6 +263,20 @@ const SongList = () => {
                           <div style={{ fontSize: '0.9rem', color: '#475569' }}>
                             <span style={{ fontWeight: 500 }}>Pattern:</span> {d.pattern || '(None)'}
                           </div>
+                          {d.upload_files && d.upload_files.length > 0 && (
+                            <div style={{ marginTop: '0.5rem' }}>
+                              <span style={{ fontWeight: 500, fontSize: '0.85rem' }}>Files:</span>
+                              <ul style={{ margin: '0.25rem 0 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
+                                {d.upload_files.map(file => (
+                                  <li key={file.id}>
+                                    <a href={file.url} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
+                                      {file.file_name || file.name}
+                                    </a>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
