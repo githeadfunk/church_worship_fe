@@ -606,7 +606,6 @@ const SongList = () => {
       <h1>Song List</h1>
       <section style={{ padding: '1.5rem', backgroundColor: '#f9f9f9', borderRadius: '8px', border: '1px solid #eee', marginTop: '1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-          <h3 style={{ margin: 0 }}>Songs:</h3>
           <button className="btn-secondary" style={{ padding: '0.25rem 0.75rem' }} onClick={handleAdd} disabled={saving || loading}>Add New Song</button>
         </div>
 
