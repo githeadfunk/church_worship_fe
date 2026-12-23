@@ -381,7 +381,7 @@ const SongList = () => {
         res = await updateSong(d.id, { name: d.name.trim(), pattern: d.pattern.trim() || undefined });
       }
       if (res.success) {
-        const savedSong = res.data;
+        const savedSong = (res.data as any)?.song || (res.data as any)?.data || res.data;
         const newSongId = savedSong?.id;
 
         if (d.isNew && newSongId) {
