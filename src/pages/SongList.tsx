@@ -319,11 +319,50 @@ const SongList = () => {
 
 
 
+  // Delete a single song-upload-file's Cloudflare R2 object and its DB
+  // record. Used both when removing one file and when deleting a whole song,
+  // so the soft-delete of DELETE /song/:id (active_ind = 0) never leaves
+  // orphaned files in Cloudflare or orphaned song_upload_file rows.
+  const deleteSongFileFromR2 = async (
+    songId: number,
+    file: SongUploadFile
+  ): Promise<void> => {
+    const fileKey = file.file_key || (file as any).key;
+
+    // 1) Delete the object from Cloudflare R2.
+    if (fileKey) {
+      const cfRes = await apiDeleteFile(fileKey);
+      if (!cfRes.success) {
+        console.warn('Failed to delete file from Cloudflare:', fileKey, cfRes.error.message);
+      }
+    }
+
+    // 2) Delete the song_upload_file DB record.
+    let fileId = file.id;
+    if (!isValidFileId(fileId) && fileKey) {
+      fileId = await resolveSongFileId(songId, fileKey, file.file_name) ?? fileId;
+    }
+    if (isValidFileId(fileId)) {
+      const res = await deleteSongUploadFile(Number(fileId));
+      if (!res.success && res.error.status !== 404) {
+        console.warn('Failed to delete song upload file record:', fileId, res.error.message);
+      }
+    }
+  };
+
   const handleDelete = async (d: SongDraft) => {
     if (d.isNew) { setDrafts(prev => prev.filter(x => x.id !== d.id)); return; }
     if (!window.confirm(`Delete song "${d.name}"?`)) return;
     setSaving(true);
     try {
+      // 1) Delete every associated file from Cloudflare R2 (and its DB
+      //    record) before soft-deleting the song.
+      const uploadFiles: SongUploadFile[] = d.upload_files || [];
+      for (const file of uploadFiles) {
+        await deleteSongFileFromR2(d.id, file);
+      }
+
+      // 2) Delete the song itself.
       const res = await deleteSong(d.id);
       if (res.success) await fetchData(filter.name);
       else setError(res.error.message || 'Failed to delete');
