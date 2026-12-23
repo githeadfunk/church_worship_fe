@@ -381,6 +381,19 @@ const SongList = () => {
         res = await updateSong(d.id, { name: d.name.trim(), pattern: d.pattern.trim() || undefined });
       }
       if (res.success) {
+        const savedSong = res.data;
+        const newSongId = savedSong?.id;
+
+        if (d.isNew && newSongId) {
+          // Update draft ID to newSongId so uploadFile can find the draft
+          setDrafts(prev => prev.map(item => item.id === d.id ? { ...item, id: newSongId, isNew: false } : item));
+
+          const pendingUploads = d.uploads.filter(u => u.status === 'pending' || u.status === 'error');
+          for (const rec of pendingUploads) {
+            await uploadFile(newSongId, rec);
+          }
+        }
+
         await fetchData(filter.name);
       } else {
         setError(res.error.message || 'Failed to save song');
@@ -410,18 +423,39 @@ const SongList = () => {
   };
 
   const uploadFile = async (songId: number, rec: UploadRecord) => {
+    if (songId < 0) return;
     if (!isAuthenticated) {
       const msg = 'Please log in to upload files.';
-      updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'error', error: msg } : r)));
+      setDrafts(prev => {
+        const song = prev.find(d => d.id === songId);
+        if (!song) return prev;
+        return prev.map(d => d.id === songId
+          ? { ...d, uploads: song.uploads.map(r => r.id === rec.id ? { ...r, status: 'error', error: msg } : r) }
+          : d);
+      });
       return;
     }
-    updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'uploading' } : r)));
+
+    setDrafts(prev => {
+      const song = prev.find(d => d.id === songId);
+      if (!song) return prev;
+      return prev.map(d => d.id === songId
+        ? { ...d, uploads: song.uploads.map(r => r.id === rec.id ? { ...r, status: 'uploading' } : r) }
+        : d);
+    });
+
     try {
       // 1) Upload to Cloudflare/R2 and wait for the response containing the file key.
       const res: ApiResponse<UploadFileResult> = await apiUploadFile('/upload', rec.file, { songId: String(songId) });
       if (!res.success) {
         const msg = res.error.message || 'Upload failed';
-        updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'error', error: msg } : r)));
+        setDrafts(prev => {
+          const song = prev.find(d => d.id === songId);
+          if (!song) return prev;
+          return prev.map(d => d.id === songId
+            ? { ...d, uploads: song.uploads.map(r => r.id === rec.id ? { ...r, status: 'error', error: msg } : r) }
+            : d);
+        });
         return;
       }
 
@@ -429,7 +463,13 @@ const SongList = () => {
       const fileKey = res.data?.key;
       if (!fileKey) {
         const msg = 'Upload response did not include a file key';
-        updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'error', error: msg } : r)));
+        setDrafts(prev => {
+          const song = prev.find(d => d.id === songId);
+          if (!song) return prev;
+          return prev.map(d => d.id === songId
+            ? { ...d, uploads: song.uploads.map(r => r.id === rec.id ? { ...r, status: 'error', error: msg } : r) }
+            : d);
+        });
         return;
       }
 
@@ -442,7 +482,13 @@ const SongList = () => {
 
       if (!songUploadRes.success) {
         const msg = songUploadRes.error.message || 'Failed to link upload to song';
-        updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'error', error: msg } : r)));
+        setDrafts(prev => {
+          const song = prev.find(d => d.id === songId);
+          if (!song) return prev;
+          return prev.map(d => d.id === songId
+            ? { ...d, uploads: song.uploads.map(r => r.id === rec.id ? { ...r, status: 'error', error: msg } : r) }
+            : d);
+        });
       } else {
         const linkedFile = {
           ...songUploadRes.data,
@@ -458,7 +504,13 @@ const SongList = () => {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unexpected upload error';
-      updateSongUploads(songId, drafts.find(d => d.id === songId)!.uploads.map(r => (r.id === rec.id ? { ...r, status: 'error', error: msg } : r)));
+      setDrafts(prev => {
+        const song = prev.find(d => d.id === songId);
+        if (!song) return prev;
+        return prev.map(d => d.id === songId
+          ? { ...d, uploads: song.uploads.map(r => r.id === rec.id ? { ...r, status: 'error', error: msg } : r) }
+          : d);
+      });
     }
   };
 
@@ -470,22 +522,33 @@ const SongList = () => {
       file: f,
       status: 'pending',
     }));
-    const song = drafts.find(d => d.id === songId)!;
-    updateSongUploads(songId, [...song.uploads, ...records]);
-    for (const rec of records) await uploadFile(songId, rec);
+    setDrafts(prev => {
+      const song = prev.find(d => d.id === songId);
+      if (!song) return prev;
+      return prev.map(d => d.id === songId
+        ? { ...d, uploads: [...song.uploads, ...records] }
+        : d);
+    });
+    if (songId > 0) {
+      for (const rec of records) await uploadFile(songId, rec);
+    }
   };
 
   const handleRetry = (songId: number, uploadId: string) => {
+    if (songId < 0) return;
     const song = drafts.find(d => d.id === songId);
     const rec = song?.uploads.find(r => r.id === uploadId);
     if (rec && rec.status === 'error') uploadFile(songId, rec);
   };
 
   const handleRemoveUpload = (songId: number, uploadId: string) => {
-    const song = drafts.find(d => d.id === songId);
-    if (song) {
-        updateSongUploads(songId, song.uploads.filter(r => r.id !== uploadId));
-    }
+    setDrafts(prev => {
+      const song = prev.find(d => d.id === songId);
+      if (!song) return prev;
+      return prev.map(d => d.id === songId
+        ? { ...d, uploads: song.uploads.filter(r => r.id !== uploadId) }
+        : d);
+    });
   };
 
   const handleDeleteExistingFile = async (songId: number, fileObj: SongUploadFile) => {
