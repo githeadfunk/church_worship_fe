@@ -19,7 +19,7 @@ import {
   UPLOAD_BASE,
   UPLOAD_API_BASE,
 } from '../services/api';
-import '../components/AddWorshipModal.css';
+import '../components/shared.css';
 
 const getFileUrl = (key: string) => `${UPLOAD_API_BASE}/files/${encodeURIComponent(key)}`;
 

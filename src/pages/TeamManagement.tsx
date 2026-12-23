@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { getWorshipRoles, getWorshipMembers, getWorshipTeams, getWorshipTeamMembers, deleteWorshipTeamMember, deleteWorshipMember, updateWorshipMember, createWorshipMember, WorshipRole, WorshipMember, WorshipTeam, WorshipTeamMember, setAccessTokenProvider, createWorshipTeam, updateWorshipTeam, deleteWorshipTeam, createWorshipRole, updateWorshipRole, deleteWorshipRole, createWorshipTeamMember, updateWorshipTeamMember } from '../services/api';
-import '../components/AddWorshipModal.css';
+import '../components/shared.css';
 
 interface MemberRoleState {
   id: number;
