@@ -32,6 +32,7 @@ const Home = () => {
   const [roles, setRoles] = useState<WorshipRole[]>([]);
   const membersLoadAttempted = useRef(false);
 
+  const lastLoadedKey = useRef<string>('');
   const formatDate = (d: Date) => {
     const year = d.getFullYear();
     const month = String(d.getMonth() + 1).padStart(2, '0');
@@ -103,6 +104,13 @@ const Home = () => {
 
     const month = selectedMonthDate.getMonth() + 1; // January = 1, December = 12
     const year = selectedMonthDate.getFullYear();   // e.g. 2026
+    const key = `${year}-${month}`;
+
+    if (lastLoadedKey.current === key) {
+      console.log('Skipping duplicate loadWorships for key:', key);
+      return;
+    }
+    lastLoadedKey.current = key;
 
     try {
       setLoading(true);
