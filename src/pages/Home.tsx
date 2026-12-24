@@ -277,40 +277,70 @@ const Home = () => {
                   Worships on {selectedDate?.toDateString()}
                 </h3>
                 {worshipsForSelectedDate.map((worship) => {
+                  const detail = worshipDetails[worship.id] || worship;
+                  const time = detail.worship_date?.split(' ')[1]?.slice(0, 5) || worship.worship_date?.split(' ')[1]?.slice(0, 5) || '';
                   return (
                     <div
                       key={worship.id}
                       style={{
-                        display: 'flex',
-                        alignItems: 'baseline',
-                        gap: '0.5rem',
-                        marginBottom: '0.75rem',
-                        fontSize: '1.05rem',
-                        flexWrap: 'wrap',
+                        textAlign: 'left',
+                        marginBottom: '1rem',
+                        padding: '0.75rem',
+                        border: '1px solid #ddd',
+                        borderRadius: '8px',
+                        background: '#fafafa',
                       }}
                     >
-                      <span
-                        style={{
-                          color: '#213547',
-                          fontWeight: '600',
-                          fontSize: '1.05rem',
-                        }}
-                      >
-                        {worship.name}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleEditWorship(worship)}
-                        className="btn-primary"
-                        style={{
-                          padding: '0.35rem 0.8rem',
-                          fontSize: '0.9rem',
-                          fontWeight: '600',
-                          flex: '0 0 auto',
-                        }}
-                      >
-                        Edit
-                      </button>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+                        <span style={{ color: '#213547', fontWeight: '600', fontSize: '1.05rem' }}>
+                          {detail.name || worship.name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleEditWorship(worship)}
+                          className="btn-primary"
+                          style={{ padding: '0.35rem 0.8rem', fontSize: '0.9rem', fontWeight: '600', flex: '0 0 auto' }}
+                        >
+                          Edit
+                        </button>
+                      </div>
+                      <div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}>
+                        <strong>Time:</strong> {time}
+                      </div>
+                      {detail.location && (
+                        <div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}>
+                          <strong>Location:</strong> {detail.location}
+                        </div>
+                      )}
+                      {detail.note && (
+                        <div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}>
+                          <strong>Note:</strong> {detail.note}
+                        </div>
+                      )}
+                      {Array.isArray(detail.songs) && detail.songs.length > 0 && (
+                        <div style={{ marginTop: '0.5rem' }}>
+                          <strong style={{ fontSize: '0.95rem' }}>Songs:</strong>
+                          <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.25rem' }}>
+                            {detail.songs.map((song, idx) => (
+                              <li key={song.song_id ?? idx} style={{ marginBottom: '0.4rem' }}>
+                                <div style={{ fontWeight: '500' }}>
+                                  {song.name || song.song_name || song.title || 'Untitled song'}{song.pattern ? ` (${song.pattern})` : ''}
+                                </div>
+                                {Array.isArray(song.participants) && song.participants.length > 0 && (
+                                  <ul style={{ margin: '0.15rem 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem', color: '#555' }}>
+                                    {song.participants.map((p, pIdx) => (
+                                      <li key={pIdx}>
+                                        {p.member_name || `Member #${p.member_id ?? '?'}`}
+                                        {p.role_name ? ` — ${p.role_name}` : ''}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

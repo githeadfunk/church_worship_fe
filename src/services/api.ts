@@ -212,9 +212,23 @@ export interface Worship {
   name: string;
   worship_date: string;
   location?: string;
+  note?: string;
   title?: string;
   time?: string;
   date?: string;
+  songs?: {
+    song_id?: number;
+    name?: string;
+    song_name?: string;
+    title?: string;
+    pattern?: string;
+    participants?: {
+      member_id?: number | null;
+      role_id?: number | null;
+      member_name?: string;
+      role_name?: string;
+    }[];
+  }[];
 }
 
 /** GET /worship?month=&year= - requires a valid Auth0 access token */
