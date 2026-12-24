@@ -584,11 +584,6 @@ const WorshipForm = () => {
         >
           ← Back to Calendar
         </button>
-        {isEditing && worshipToEdit && (
-          <p style={{ color: '#888', fontSize: '0.9rem', marginBottom: '1rem' }}>
-            Editing: {worshipToEdit.name}
-          </p>
-        )}
         <div className="add-worship-form">
           <h3>
             {editingWorshipId ? 'Edit worship' : `Add worship on ${initialSelectedDate?.toDateString()}`}
