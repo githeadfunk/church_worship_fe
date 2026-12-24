@@ -379,6 +379,34 @@ const WorshipForm = () => {
     setShowSongsTable(false);
   };
 
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', index.toString());
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleDrop = (index: number) => {
+    if (draggedIndex === null || draggedIndex === index) {
+      setDraggedIndex(null);
+      return;
+    }
+
+    const updatedSongs = [...worshipSongs];
+    const draggedItem = updatedSongs[draggedIndex];
+    updatedSongs.splice(draggedIndex, 1);
+    updatedSongs.splice(index, 0, draggedItem);
+
+    setWorshipSongs(updatedSongs);
+    setDraggedIndex(null);
+  };
+
   const handleAddTeamMembers = async (teamId: number) => {
     setParticipantsLoading(true);
     try {
@@ -575,23 +603,44 @@ const WorshipForm = () => {
                             No songs added.
                           </p>
                         ) : (
-                          worshipSongs.map((s) => {
+                          worshipSongs.map((s, index) => {
                             const song = songs.find((sg) => sg.id === s.songId);
                             const defaultPattern = song?.pattern ?? '';
                             return (
-                              <div key={s.id} style={{
-                                padding: '1rem',
-                                border: '1px solid #e0e0e0',
-                                borderRadius: '10px',
-                                marginBottom: '0.75rem',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                backgroundColor: '#fff',
-                                boxShadow: '0 2px 6px rgba(0,0,0,0.06)'
-                              }}>
-                                <span style={{ fontWeight: '500', width: '100%', maxWidth: '60vw' }}>{song ? song.name : 'Select a song'}</span>
+                              <div
+                                key={s.id}
+                                draggable
+                                onDragStart={(e) => handleDragStart(e, index)}
+                                onDragOver={handleDragOver}
+                                onDrop={() => handleDrop(index)}
+                                style={{
+                                  padding: '1rem',
+                                  border: '1px solid #e0e0e0',
+                                  borderRadius: '10px',
+                                  marginBottom: '0.75rem',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  gap: '0.5rem',
+                                  backgroundColor: draggedIndex === index ? '#f1f5f9' : '#fff',
+                                  boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
+                                  cursor: 'grab',
+                                  opacity: draggedIndex === index ? 0.5 : 1
+                                }}
+                              >
+                                <div style={{ display: 'flex', width: '100%', maxWidth: '60vw', alignItems: 'center', gap: '0.5rem' }}>
+                                  <div style={{ color: '#94a3b8', cursor: 'grab' }}>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <circle cx="9" cy="5" r="1" />
+                                      <circle cx="9" cy="12" r="1" />
+                                      <circle cx="9" cy="19" r="1" />
+                                      <circle cx="15" cy="5" r="1" />
+                                      <circle cx="15" cy="12" r="1" />
+                                      <circle cx="15" cy="19" r="1" />
+                                    </svg>
+                                  </div>
+                                  <span style={{ fontWeight: '500', flex: 1 }}>{song ? song.name : 'Select a song'}</span>
+                                </div>
                                 <input
                                   type="text"
                   value={s.pattern || defaultPattern}
@@ -612,47 +661,18 @@ const WorshipForm = () => {
                                   <p style={{ fontSize: '0.7rem', color: '#666', margin: '0.25rem 0' }}>
                                     Participants ({s.participants.length})
                                   </p>
-                                  {s.participants.length === 0 ? (
-                                    <button
-                                      type="button"
-                                      onClick={() => setWorshipSongs((prev) =>
-                                        prev.map((p) =>
-                                          p.id === s.id
-                                            ? {
-                                                ...p,
-                                                participants: [
-                                                  ...p.participants,
-                                                  { id: Date.now() + Math.random(), memberId: null, roleId: null },
-                                                ],
-                                              }
-                                            : p
-                                        )
-                                      )}
+                                  {s.participants.map((p) => (
+                                    <div
+                                      key={p.id}
                                       style={{
-                                        padding: '0.2rem 0.4rem',
-                                        background: '#e3f2fd',
-                                        color: '#1565c0',
-                                        border: '1px solid #90caf9',
-                                        borderRadius: '4px',
-                                        fontSize: '0.7rem',
-                                        cursor: 'pointer'
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        padding: '0.25rem 0',
+                                        borderBottom: '1px solid #eee',
+                                        fontSize: '0.7rem'
                                       }}
                                     >
-                                      Add participant
-                                    </button>
-                                  ) : (
-                                    s.participants.map((p) => (
-                                      <div
-                                        key={p.id}
-                                        style={{
-                                          display: 'flex',
-                                          justifyContent: 'space-between',
-                                          alignItems: 'center',
-                                          padding: '0.25rem 0',
-                                          borderBottom: '1px solid #eee',
-                                          fontSize: '0.7rem'
-                                        }}
-                                      >
                                         <div style={{ display: 'flex', gap: '0.25rem', flex: 1 }}>
                                           <select
                                             value={p.memberId ?? ''}
@@ -738,8 +758,35 @@ const WorshipForm = () => {
                                           Remove
                                         </button>
                                       </div>
-                                    ))
-                                  )}
+                                    ))}
+                                    <button
+                                      type="button"
+                                      onClick={() => setWorshipSongs((prev) =>
+                                        prev.map((p) =>
+                                          p.id === s.id
+                                            ? {
+                                                ...p,
+                                                participants: [
+                                                  ...p.participants,
+                                                  { id: Date.now() + Math.random(), memberId: null, roleId: null },
+                                                ],
+                                              }
+                                            : p
+                                        )
+                                      )}
+                                      style={{
+                                        padding: '0.2rem 0.4rem',
+                                        background: '#e3f2fd',
+                                        color: '#1565c0',
+                                        border: '1px solid #90caf9',
+                                        borderRadius: '4px',
+                                        fontSize: '0.7rem',
+                                        cursor: 'pointer',
+                                        marginTop: s.participants.length > 0 ? '0.25rem' : '0'
+                                      }}
+                                    >
+                                      Add participant
+                                    </button>
                                 </div>
                                 {/* Add team button per song */}
                                 <div style={{ width: '100%', maxWidth: '60vw', marginTop: '0.25rem' }}>
