@@ -25,6 +25,16 @@ const handleDownloadFile = async (fileKey: string, fileName?: string) => {
     console.error('Download failed:', err);
   }
 };
+const handleDownloadAllWorshipFiles = async (worship: Worship) => {
+  const songs = worship.songs || [];
+  const allFiles = songs.flatMap((s) => s.upload_files || []);
+  for (const file of allFiles) {
+    if (file.file_key) {
+      await handleDownloadFile(file.file_key, file.file_name);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+  }
+};
 type Value = ValuePiece | [ValuePiece, ValuePiece];
 
 interface WorshipEvent {
@@ -321,6 +331,25 @@ const Home = () => {
                         >
                           Edit
                         </button>
+                        {Array.isArray(detail.songs) && detail.songs.some((s) => (s.upload_files || []).length > 0) && (
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadAllWorshipFiles(detail)}
+                            style={{
+                              padding: '0.35rem 0.8rem',
+                              fontSize: '0.9rem',
+                              fontWeight: '600',
+                              flex: '0 0 auto',
+                              background: '#2563eb',
+                              color: 'white',
+                              border: 'none',
+                              borderRadius: '4px',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Download all
+                          </button>
+                        )}
                       </div>
                       <div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}>
                         <strong>Time:</strong> {time}
