@@ -314,7 +314,7 @@ const Home = () => {
                       )}
                       {detail.note && (
                         <div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}>
-                          <strong>Note:</strong> {detail.note}
+                          <strong>Comment:</strong> {detail.note}
                         </div>
                       )}
                       {Array.isArray(detail.songs) && detail.songs.length > 0 && (
@@ -328,7 +328,7 @@ const Home = () => {
                                 </div>
                                 {song.note && (
                                   <div style={{ fontSize: '0.85rem', color: '#444', marginTop: '0.15rem' }}>
-                                    <strong>Note:</strong> {song.note}
+                                    <strong>Comment:</strong> {song.note}
                                   </div>
                                 )}
                                 {Array.isArray(song.participants) && song.participants.length > 0 && (

@@ -378,6 +378,13 @@ const WorshipForm = () => {
       const result = await createWorship(payload);
       if (result.success) {
         const worshipId = result.data?.id || result.data?.worship?.id;
+         if (worshipId) {
+           navigate(`/worship-form/edit/${worshipId}`);
+         } else {
+           console.warn('Create worship succeeded but no id returned; navigating home.');
+           navigate('/');
+         }
+
 
         // Participants are now per-song and managed locally (no backend API
         // for song-participant associations yet). We keep them in local state.
@@ -647,7 +654,7 @@ const WorshipForm = () => {
             </div>
             <div className="field-wrapper" style={{ flex: 1, minWidth: '200px' }}>
               <div className="form-group">
-                <label htmlFor="worship-note">Note:</label>
+                <label htmlFor="worship-note">Comment:</label>
                 <input
                   id="worship-note"
                   type="text"
@@ -655,7 +662,7 @@ const WorshipForm = () => {
                   onChange={(e) => {
                     setWorshipNote(e.target.value);
                   }}
-                  placeholder="Enter note"
+                  placeholder="Enter comment"
                 />
               </div>
             </div>
@@ -773,14 +780,14 @@ const WorshipForm = () => {
                                      />
                                    </div>
                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                     <span style={{ fontSize: '0.8rem', color: '#666', fontWeight: '500' }}>Note:</span>
+                                     <span style={{ fontSize: '0.8rem', color: '#666', fontWeight: '500' }}>Comment:</span>
                                      <input
                                        type="text"
                                        value={s.note || ''}
                                        onChange={(e) => setWorshipSongs((prev) =>
                                          prev.map((p) => (p.id === s.id ? { ...p, note: e.target.value } : p))
                                        )}
-                                       placeholder="Song note"
+                                       placeholder="Song comment"
                                        style={{
                                          flex: 1,
                                          padding: '0.25rem 0.5rem',
