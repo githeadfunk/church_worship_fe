@@ -84,6 +84,11 @@ body {
 }
 
 
+.navbar-toggle {
+  display: none;
+}
+
+
 .btn-secondary {
   background-color: #4a4a4a;
   color: white;
