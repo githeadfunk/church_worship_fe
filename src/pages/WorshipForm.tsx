@@ -271,7 +271,9 @@ const WorshipForm = () => {
       const songName = song ? song.name : 'Unknown Song';
       const songPattern = s.pattern || (song ? song.pattern : '') || '';
       
-      const participants = s.participants.map((p) => {
+      const participants = s.participants
+        .filter((p) => p.memberId != null)
+        .map((p) => {
         return {
           member_id: p.memberId,
           role_id: p.roleId,

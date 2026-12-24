@@ -26,6 +26,7 @@ const Home = () => {
   const [events, setEvents] = useState<WorshipEvent[]>([]);
 
   const [worships, setWorships] = useState<Worship[]>([]);
+  const [worshipDetails, setWorshipDetails] = useState<Record<number, Worship>>({});
   const [loading, setLoading] = useState(false);
   const lastLoadedKey = useRef<string>('');
   const formatDate = (d: Date) => {
@@ -54,6 +55,31 @@ const Home = () => {
       return d === target;
     });
   }, [worships, selectedDate]);
+
+  // When a date is selected and has worship(s), call get worship by id api
+  useEffect(() => {
+    if (!selectedDate || worshipsForSelectedDate.length === 0) return;
+
+    const fetchWorshipDetails = async () => {
+      for (const worship of worshipsForSelectedDate) {
+        try {
+          console.log(`Calling getWorship by id for worship ID: ${worship.id}`);
+          const result = await getWorship(worship.id);
+          console.log(`getWorship result for ID ${worship.id}:`, result);
+          if (result.success && result.data) {
+            setWorshipDetails((prev) => ({
+              ...prev,
+              [worship.id]: result.data,
+            }));
+          }
+        } catch (error) {
+          console.error(`Error fetching worship by id ${worship.id}:`, error);
+        }
+      }
+    };
+
+    fetchWorshipDetails();
+  }, [selectedDate, worshipsForSelectedDate]);
 
   // Configure the API token provider once so api calls attach the Bearer token automatically
   useEffect(() => {
@@ -142,9 +168,10 @@ const Home = () => {
   }, [isAuthenticated, selectedMonthDate]);
 
   const handleEditWorship = (worship: Worship) => {
-    const [datePart] = worship.worship_date.split(' ');
+    const worshipData = worshipDetails[worship.id] || worship;
+    const [datePart] = worshipData.worship_date.split(' ');
     const worshipDate = new Date(`${datePart}T00:00:00`);
-    navigate('/worship-form/edit', { state: { selectedDate: worshipDate, worship } });
+    navigate('/worship-form/edit', { state: { selectedDate: worshipDate, worship: worshipData } });
   };
 
   const handleAddWorship = () => {
