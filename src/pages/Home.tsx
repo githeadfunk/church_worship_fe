@@ -326,6 +326,11 @@ const Home = () => {
                                 <div style={{ fontWeight: '500' }}>
                                   {song.name || song.song_name || song.title || 'Untitled song'}{song.pattern ? ` (${song.pattern})` : ''}
                                 </div>
+                                {song.note && (
+                                  <div style={{ fontSize: '0.85rem', color: '#444', marginTop: '0.15rem' }}>
+                                    <strong>Note:</strong> {song.note}
+                                  </div>
+                                )}
                                 {Array.isArray(song.participants) && song.participants.length > 0 && (
                                   <ul style={{ margin: '0.15rem 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem', color: '#555' }}>
                                     {song.participants.map((p, pIdx) => (
