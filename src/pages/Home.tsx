@@ -171,7 +171,7 @@ const Home = () => {
     const worshipData = worshipDetails[worship.id] || worship;
     const [datePart] = worshipData.worship_date.split(' ');
     const worshipDate = new Date(`${datePart}T00:00:00`);
-    navigate('/worship-form/edit', { state: { selectedDate: worshipDate, worship: worshipData } });
+    navigate(`/worship-form/edit/${worshipData.id}`, { state: { selectedDate: worshipDate, worship: worshipData } });
   };
 
   const handleAddWorship = () => {

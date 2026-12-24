@@ -26,7 +26,7 @@ function App() {
           <Route path="/team_management" element={<PrivateRoute component={TeamManagement} />} />
           <Route path="/song_list" element={<PrivateRoute component={SongList} />} />
           <Route path="/worship-form/create" element={<PrivateRoute component={WorshipForm} />} />
-          <Route path="/worship-form/edit" element={<PrivateRoute component={WorshipForm} />} />
+          <Route path="/worship-form/edit/:id" element={<PrivateRoute component={WorshipForm} />} />
           {/* Auth0 handles callback automatically if configured, but we can add a route if needed */}
           <Route path="/callback" element={<div>Redirecting...</div>} />
         </Routes>

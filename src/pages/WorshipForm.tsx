@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
-import { useNavigate, useLocation } from 'react-router';
+import { useNavigate, useLocation, useParams } from 'react-router';
 import {
   setAccessTokenProvider,
   Worship,
@@ -17,6 +17,7 @@ import {
   deleteWorshipParticipant,
   updateWorship,
   getWorshipParticipants,
+  getWorship,
   getSongs,
   Song,
 } from '../services/api';
@@ -49,14 +50,19 @@ const WorshipForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const params = useParams();
+  const routeWorshipId = params.id ? Number(params.id) : null;
+
   const locationState = location.state as {
     selectedDate?: Date | null;
     worship?: Worship;
   } | undefined;
 
-  const isEditing = !!locationState?.worship?.id;
-  const initialSelectedDate = locationState?.selectedDate ?? null;
-  const worshipToEdit = locationState?.worship ?? null;
+  const [fetchedWorship, setFetchedWorship] = useState<Worship | null>(null);
+  const worshipToEdit = locationState?.worship ?? fetchedWorship;
+
+  const isEditing = !!routeWorshipId || !!locationState?.worship?.id;
+  const initialSelectedDate = locationState?.selectedDate ?? (worshipToEdit ? new Date(`${worshipToEdit.worship_date.split(' ')[0]}T00:00:00`) : null);
 
   const [worshipName, setWorshipName] = useState('');
   const [worshipTime, setWorshipTime] = useState('');
@@ -80,7 +86,22 @@ const WorshipForm = () => {
   const [participantsError, setParticipantsError] = useState<string | null>(null);
   const [participantsLoading, setParticipantsLoading] = useState(false);
 
+  useEffect(() => {
+    if (routeWorshipId && !locationState?.worship) {
+      (async () => {
+        try {
+          const result = await getWorship(routeWorshipId);
+          if (result.success && result.data) {
+            setFetchedWorship(result.data);
+          }
+        } catch (e) {
+          console.error('Failed to load worship:', e);
+        }
+      })();
+    }
+  }, [routeWorshipId, locationState?.worship]);
   const [editingWorshipId, setEditingWorshipId] = useState<number | null>(null);
+
   const [loading, setLoading] = useState(false);
 
   const worshipTimes: string[] = [];
