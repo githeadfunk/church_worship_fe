@@ -55,13 +55,12 @@ const WorshipForm = () => {
 
   const locationState = location.state as {
     selectedDate?: Date | null;
-    worship?: Worship;
   } | undefined;
 
   const [fetchedWorship, setFetchedWorship] = useState<Worship | null>(null);
-  const worshipToEdit = locationState?.worship ?? fetchedWorship;
+  const worshipToEdit = fetchedWorship;
 
-  const isEditing = !!routeWorshipId || !!locationState?.worship?.id;
+  const isEditing = !!routeWorshipId;
   const initialSelectedDate = locationState?.selectedDate ?? (worshipToEdit ? new Date(`${worshipToEdit.worship_date.split(' ')[0]}T00:00:00`) : null);
 
   const [worshipName, setWorshipName] = useState('');
@@ -79,7 +78,6 @@ const WorshipForm = () => {
   const [roles, setRoles] = useState<WorshipRole[]>([]);
   const [teams, setTeams] = useState<WorshipTeam[]>([]);
   const membersLoadAttempted = useRef(false);
-  const initDone = useRef(false);
   const [showTeamsMenu, setShowTeamsMenu] = useState(false);
   const [participants, setParticipants] = useState<LocalParticipant[]>([]);
   const [showParticipantsTable, setShowParticipantsTable] = useState(false);
@@ -87,19 +85,29 @@ const WorshipForm = () => {
   const [participantsLoading, setParticipantsLoading] = useState(false);
 
   useEffect(() => {
-    if (routeWorshipId && !locationState?.worship) {
+    setAccessTokenProvider(getAccessTokenSilently);
+  }, [getAccessTokenSilently]);
+
+  useEffect(() => {
+    if (routeWorshipId) {
       (async () => {
         try {
           const result = await getWorship(routeWorshipId);
-          if (result.success && result.data) {
-            setFetchedWorship(result.data);
+          if (result.success) {
+            if (result.data) {
+              setFetchedWorship(result.data);
+            }
+          } else {
+            console.error('Failed to load worship:', result.error);
           }
         } catch (e) {
           console.error('Failed to load worship:', e);
         }
       })();
+    } else {
+      setFetchedWorship(null);
     }
-  }, [routeWorshipId, locationState?.worship]);
+  }, [routeWorshipId]);
   const [editingWorshipId, setEditingWorshipId] = useState<number | null>(null);
 
   const [loading, setLoading] = useState(false);
@@ -114,13 +122,10 @@ const WorshipForm = () => {
   }
 
   useEffect(() => {
-    setAccessTokenProvider(getAccessTokenSilently);
-  }, [getAccessTokenSilently]);
-
-  useEffect(() => {
     if (!isAuthenticated) return;
-    if (initDone.current) return;
-    initDone.current = true;
+    if (routeWorshipId && !fetchedWorship) {
+      return;
+    }
 
     setWorshipError({});
     setShowParticipantsTable(false);
@@ -167,7 +172,7 @@ const WorshipForm = () => {
       fetchMembersAndRoles();
     }
     fetchSongs();
-  }, [isAuthenticated, worshipToEdit]);
+  }, [isAuthenticated, routeWorshipId, fetchedWorship]);
 
   const fetchMembersAndRoles = async () => {
     membersLoadAttempted.current = true;
@@ -254,6 +259,25 @@ const WorshipForm = () => {
     };
     if (worshipLocation.trim()) {
       payload.location = worshipLocation.trim();
+    }
+    if (worshipSongs.length > 0) {
+      payload.songs = worshipSongs.map((s) => {
+        const song = songs.find((sg) => sg.id === s.songId);
+        const songName = song ? song.name : 'Unknown Song';
+        const songPattern = s.pattern || (song ? song.pattern : '') || '';
+        const participants = s.participants
+          .filter((p) => p.memberId != null)
+          .map((p) => ({
+            member_id: p.memberId,
+            role_id: p.roleId,
+          }));
+        return {
+          song_id: s.songId ?? undefined,
+          name: songName,
+          pattern: songPattern,
+          participants: participants,
+        };
+      });
     }
 
     try {
