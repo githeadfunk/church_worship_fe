@@ -905,10 +905,15 @@ export async function getUserByAuth0Id(
 ): Promise<ApiResponse<User>> {
   const result = await apiGet<any>(`/user/auth0/${encodeURIComponent(auth0Sub)}`, options);
   if (result.success) {
-    const user = result.data?.user || result.data?.data || result.data;
-    if (user && typeof user === 'object') {
+    const user = result.data?.user ?? result.data?.data ?? result.data;
+    // Backend may return { user: null } when no account exists — treat that as not found.
+    if (user && typeof user === 'object' && !('user' in user)) {
       return { ...result, data: user as User };
     }
+    return {
+      success: false,
+      error: { message: 'User not found', status: 404 },
+    };
   }
   return result;
 }
