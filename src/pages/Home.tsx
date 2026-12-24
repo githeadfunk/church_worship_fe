@@ -8,6 +8,23 @@ import { getAccessToken, getWorships, getWorship, setAccessTokenProvider, Worshi
 
 type ValuePiece = Date | null;
 const getFileUrl = (key: string) => `${UPLOAD_API_BASE}/files/${encodeURIComponent(key)}`;
+const handleDownloadFile = async (fileKey: string, fileName?: string) => {
+  try {
+    const url = getFileUrl(fileKey);
+    const response = await fetch(url);
+    const blob = await response.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = fileName || fileKey.split('/').pop() || 'file';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(blobUrl);
+  } catch (err) {
+    console.error('Download failed:', err);
+  }
+};
 type Value = ValuePiece | [ValuePiece, ValuePiece];
 
 interface WorshipEvent {
@@ -337,10 +354,25 @@ const Home = () => {
                                      <strong>Files:</strong>
                                      <ul style={{ margin: '0.15rem 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
                                        {song.upload_files.map((f) => (
-                                         <li key={f.id}>
+                                         <li key={f.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.15rem 0' }}>
                                            <a href={getFileUrl(f.file_key)} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
                                              {f.file_name || 'File'}
                                            </a>
+                                           <button
+                                             type="button"
+                                             onClick={() => handleDownloadFile(f.file_key, f.file_name)}
+                                             style={{
+                                               padding: '0.15rem 0.45rem',
+                                               fontSize: '0.75rem',
+                                               background: '#f1f5f9',
+                                               color: '#334155',
+                                               border: '1px solid #cbd5e1',
+                                               borderRadius: '4px',
+                                               cursor: 'pointer'
+                                             }}
+                                           >
+                                             Download
+                                           </button>
                                          </li>
                                        ))}
                                      </ul>
