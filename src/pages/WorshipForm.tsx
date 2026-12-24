@@ -753,6 +753,18 @@ const WorshipForm = () => {
                                   <p style={{ fontSize: '1rem', color: '#666', margin: '0.75rem 0 0.5rem 0', fontWeight: '500' }}>
                                     Participants ({s.participants.length})
                                   </p>
+                                   <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                                     <button type="button" onClick={() => setWorshipSongs((prev) => prev.map((p) => p.id === s.id ? { ...p, participants: [...p.participants, { id: Date.now() + Math.random(), memberId: null, roleId: null }] } : p))} style={{ padding: '0.4rem 0.8rem', background: '#e3f2fd', color: '#1565c0', border: '1px solid #90caf9', borderRadius: '4px', fontSize: '0.9rem', cursor: 'pointer' }}>Add participant</button>
+                                     <button type="button" onClick={() => setWorshipSongs((prev) => prev.map((pp) => pp.id === s.id ? { ...pp, showTeamMenu: !pp.showTeamMenu } : pp))} style={{ padding: '0.4rem 0.8rem', background: '#e3f2fd', color: '#1565c0', border: '1px solid #90caf9', borderRadius: '4px', fontSize: '0.9rem', cursor: 'pointer' }}>Add team</button>
+                                     {s.showTeamMenu && (
+                                       <div style={{ display: 'inline-block', position: 'relative' }}>
+                                         {teams.map((team) => (
+                                           <button key={team.id} type="button" onClick={() => { handleAddTeamMembersToSong(s.id, team.id); setWorshipSongs((prev) => prev.map((pp) => pp.id === s.id ? { ...pp, showTeamMenu: false } : pp)); }} style={{ display: 'inline-block', padding: '0.4rem 0.8rem', background: '#fff', color: '#333', border: '1px solid #ddd', borderRadius: '4px', fontSize: '0.9rem', cursor: 'pointer', marginRight: '0.25rem' }}>{team.name}</button>
+                                         ))}
+                                       </div>
+                                     )}
+                                   </div>
+
                                   {s.participants.map((p) => (
                                     <div
                                       key={p.id}
@@ -859,89 +871,8 @@ const WorshipForm = () => {
                                         </button>
                                       </div>
                                     ))}
-                                    <button
-                                      type="button"
-                                      onClick={() => setWorshipSongs((prev) =>
-                                        prev.map((p) =>
-                                          p.id === s.id
-                                            ? {
-                                                ...p,
-                                                participants: [
-                                                  ...p.participants,
-                                                  { id: Date.now() + Math.random(), memberId: null, roleId: null },
-                                                ],
-                                              }
-                                            : p
-                                        )
-                                      )}
-                                      style={{
-                                        padding: '0.4rem 0.8rem',
-                                        background: '#e3f2fd',
-                                        color: '#1565c0',
-                                        border: '1px solid #90caf9',
-                                        borderRadius: '4px',
-                                        fontSize: '0.9rem',
-                                        cursor: 'pointer',
-                                        marginTop: '0.75rem'
-                                      }}
-                                    >
-                                      Add participant
-                                    </button>
-                                </div>
-                                {/* Add team button per song */}
-                                <div style={{ width: '100%', maxWidth: '60vw', marginTop: '0.25rem' }}>
-                                  <button
-                                    type="button"
-                                    onClick={() => setWorshipSongs((prev) =>
-                                      prev.map((pp) =>
-                                        pp.id === s.id ? { ...pp, showTeamMenu: !pp.showTeamMenu } : pp
-                                      )
-                                    )}
-                                    style={{
-                                      padding: '0.4rem 0.8rem',
-                                      background: '#e3f2fd',
-                                      color: '#1565c0',
-                                      border: '1px solid #90caf9',
-                                      borderRadius: '4px',
-                                      fontSize: '0.9rem',
-                                      cursor: 'pointer',
-                                      marginRight: '0.25rem'
-                                    }}
-                                  >
-                                    Add team
-                                  </button>
-                                  {s.showTeamMenu && (
-                                    <div style={{ display: 'inline-block', position: 'relative' }}>
-                                      {teams.map((team) => (
-                                        <button
-                                          key={team.id}
-                                          type="button"
-                                          onClick={() => {
-                                            handleAddTeamMembersToSong(s.id, team.id);
-                                            setWorshipSongs((prev) =>
-                                              prev.map((pp) =>
-                                                pp.id === s.id ? { ...pp, showTeamMenu: false } : pp
-                                              )
-                                            );
-                                          }}
-                                          style={{
-                                            display: 'inline-block',
-                                            padding: '0.4rem 0.8rem',
-                                            background: '#fff',
-                                            color: '#333',
-                                            border: '1px solid #ddd',
-                                            borderRadius: '4px',
-                                            fontSize: '0.9rem',
-                                            cursor: 'pointer',
-                                            marginRight: '0.25rem'
-                                          }}
-                                        >
-                                          {team.name}
-                                        </button>
-                                      ))}
-                                    </div>
-                                  )}
-                                </div>
+                                 </div>
+
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteSongRow(s.id)}
