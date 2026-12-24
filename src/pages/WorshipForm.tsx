@@ -110,6 +110,27 @@ const WorshipForm = () => {
       setWorshipTime((timePart ?? '').slice(0, 5));
       setWorshipLocation(worshipToEdit.location || '');
       setEditingWorshipId(worshipToEdit.id);
+      // Load songs and their participants from the worship detail
+      if (Array.isArray(worshipToEdit.songs) && worshipToEdit.songs.length > 0) {
+        setWorshipSongs(
+          worshipToEdit.songs.map((s, index) => ({
+            id: -index - 1,
+            serverId: s.song_id ?? undefined,
+            songId: s.song_id ?? null,
+            pattern: s.pattern || '',
+            participants: (s.participants || []).map((p, pIndex) => ({
+              id: -pIndex - 1,
+              serverId: undefined,
+              memberId: p.member_id ?? null,
+              roleId: p.role_id ?? null,
+            })),
+            showTeamMenu: false,
+          }))
+        );
+        setShowSongsTable(true);
+      } else {
+        setWorshipSongs([]);
+      }
       fetchMembersAndRoles();
       loadParticipantsForEdit(worshipToEdit.id);
     } else {
