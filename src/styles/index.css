@@ -426,6 +426,36 @@ button:focus-visible {
   color: #646cff;
 }
 
+/* Worship form page (create & edit) - consistent card layout */
+.worship-form-page {
+  text-align: left;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.worship-form-container {
+  background-color: #fff;
+  color: #213547;
+  padding: 2rem;
+  border-radius: 12px;
+  margin: 2rem auto;
+  box-sizing: border-box;
+}
+
+.worship-form-container .btn-secondary {
+  margin-bottom: 1rem;
+}
+
+.worship-form-container .add-worship-form {
+  background-color: transparent;
+  padding: 0;
+  display: block;
+}
+
+.worship-form-container .add-worship-form h3 {
+  color: #646cff;
+}
+
 /* Inline add worship form (shown under the Add worship button) */
 .add-worship-form {
   margin-top: 1rem;

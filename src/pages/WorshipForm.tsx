@@ -33,6 +33,7 @@ interface LocalSong {
   id: number;
   serverId?: number;
   songId: number | null;
+  songName?: string;
   pattern: string;
   participants: LocalParticipant[];
   showTeamMenu?: boolean;
@@ -144,8 +145,9 @@ const WorshipForm = () => {
         setWorshipSongs(
           worshipToEdit.songs.map((s, index) => ({
             id: -index - 1,
-            serverId: s.song_id ?? undefined,
-            songId: s.song_id ?? null,
+            serverId: s.song_id ?? (s as any).id ?? undefined,
+            songId: s.song_id ?? (s as any).id ?? null,
+            songName: s.name || s.song_name || s.title || undefined,
             pattern: s.pattern || '',
             participants: (s.participants || []).map((p, pIndex) => ({
               id: -pIndex - 1,
@@ -263,7 +265,7 @@ const WorshipForm = () => {
     if (worshipSongs.length > 0) {
       payload.songs = worshipSongs.map((s) => {
         const song = songs.find((sg) => sg.id === s.songId);
-        const songName = song ? song.name : 'Unknown Song';
+        const songName = song ? song.name : (s.songName || 'Unknown Song');
         const songPattern = s.pattern || (song ? song.pattern : '') || '';
         const participants = s.participants
           .filter((p) => p.memberId != null)
@@ -337,7 +339,7 @@ const WorshipForm = () => {
   if (worshipSongs.length > 0) {
     payload.songs = worshipSongs.map((s) => {
       const song = songs.find((sg) => sg.id === s.songId);
-      const songName = song ? song.name : 'Unknown Song';
+      const songName = song ? song.name : (s.songName || 'Unknown Song');
       const songPattern = s.pattern || (song ? song.pattern : '') || '';
       
       const participants = s.participants
@@ -452,7 +454,7 @@ const WorshipForm = () => {
       prev.map((s) => {
         const song = songs.find((sg) => sg.id === songId);
         const pattern = song?.pattern ?? '';
-        return s.id === id ? { ...s, songId, pattern, participants: [] } : s;
+        return s.id === id ? { ...s, songId, songName: song?.name ?? s.songName, pattern, participants: [] } : s;
       })
     );
   };
@@ -656,8 +658,9 @@ const WorshipForm = () => {
                     onChange={(e) => {
                       const songId = e.target.value ? Number(e.target.value) : null;
                       if (songId) {
+                        const song = songs.find((sg) => sg.id === songId);
                         setWorshipSongs((prev) => [
-                          { id: Date.now() + Math.random(), songId, pattern: '', participants: [] },
+                          { id: Date.now() + Math.random(), songId, songName: song?.name, pattern: song?.pattern ?? '', participants: [] },
                           ...prev,
                         ]);
                       }
@@ -728,7 +731,7 @@ const WorshipForm = () => {
                                       </svg>
                                     </div>
                                   )}
-                                  <span style={{ fontWeight: '500', flex: 1 }}>{song ? song.name : 'Select a song'}</span>
+                                  <span style={{ fontWeight: '500', flex: 1 }}>{song ? song.name : (s.songName || 'Select a song')}</span>
                                 </div>
                                 <input
                                   type="text"
@@ -895,12 +898,12 @@ const WorshipForm = () => {
                                       )
                                     )}
                                     style={{
-                                      padding: '0.2rem 0.4rem',
+                                      padding: '0.4rem 0.8rem',
                                       background: '#e3f2fd',
                                       color: '#1565c0',
                                       border: '1px solid #90caf9',
                                       borderRadius: '4px',
-                                      fontSize: '0.7rem',
+                                      fontSize: '0.9rem',
                                       cursor: 'pointer',
                                       marginRight: '0.25rem'
                                     }}
@@ -923,12 +926,12 @@ const WorshipForm = () => {
                                           }}
                                           style={{
                                             display: 'inline-block',
-                                            padding: '0.2rem 0.4rem',
+                                            padding: '0.4rem 0.8rem',
                                             background: '#fff',
                                             color: '#333',
                                             border: '1px solid #ddd',
                                             borderRadius: '4px',
-                                            fontSize: '0.7rem',
+                                            fontSize: '0.9rem',
                                             cursor: 'pointer',
                                             marginRight: '0.25rem'
                                           }}
@@ -943,16 +946,16 @@ const WorshipForm = () => {
                                   type="button"
                                   onClick={() => handleDeleteSongRow(s.id)}
                                   style={{
-                                    padding: '0.25rem 0.5rem',
-                                    borderRadius: '4px',
+                                    padding: '0.4rem 0.8rem',
                                     background: '#fee2e2',
                                     color: '#c53030',
-                                    border: 'none',
-                                    cursor: 'pointer',
-                                    fontSize: '0.8rem'
+                                    border: '1px solid #fca5a5',
+                                    borderRadius: '4px',
+                                    fontSize: '0.9rem',
+                                    cursor: 'pointer'
                                   }}
                                 >
-                                  ✕
+                                  Delete
                                 </button>
                               </div>
                             );
