@@ -238,7 +238,20 @@ export async function getWorships(
 
 /** POST /worship - creates a new worship service */
 export async function createWorship(
-  worship: { name: string; worship_date: string; location?: string },
+  worship: { 
+    name: string; 
+    worship_date: string; 
+    location?: string; 
+    songs?: {
+      song_id?: number;
+      name: string;
+      pattern?: string;
+      participants?: {
+        member_id: number | null;
+        role_id: number | null;
+      }[];
+    }[];
+  },
   options?: ApiRequestOptions
 ): Promise<ApiResponse<any>> {
   return apiPost('/worship', worship, options);

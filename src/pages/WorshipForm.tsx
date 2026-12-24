@@ -203,7 +203,7 @@ const WorshipForm = () => {
 
     const worshipDateString = `${formatDate(selectedDate)} ${time}:00`;
 
-    const payload: { name: string; worship_date: string; location?: string } = {
+    const payload: { name: string; worship_date: string; location?: string; songs?: { song_id?: number; name: string; pattern?: string; participants?: { member_id: number | null; role_id: number | null }[] }[] } = {
       name,
       worship_date: worshipDateString,
     };
@@ -258,13 +258,36 @@ const WorshipForm = () => {
 
     const worshipDateString = `${formatDate(selectedDate)} ${time}:00`;
 
-    const payload: { name: string; worship_date: string; location?: string } = {
+    const payload: { name: string; worship_date: string; location?: string; songs?: { song_id?: number; name: string; pattern?: string; participants?: { member_id: number | null; role_id: number | null }[] }[] } = {
       name,
       worship_date: worshipDateString,
     };
     if (worshipLocation.trim()) {
       payload.location = worshipLocation.trim();
     }
+  if (worshipSongs.length > 0) {
+    payload.songs = worshipSongs.map((s) => {
+      const song = songs.find((sg) => sg.id === s.songId);
+      const songName = song ? song.name : 'Unknown Song';
+      const songPattern = s.pattern || (song ? song.pattern : '') || '';
+      
+      const participants = s.participants.map((p) => {
+        return {
+          member_id: p.memberId,
+          role_id: p.roleId,
+        };
+      });
+
+      return {
+        song_id: s.songId ?? undefined,
+        name: songName,
+        pattern: songPattern,
+        participants: participants,
+      };
+    });
+  }
+
+
 
     try {
       setLoading(true);
@@ -303,13 +326,6 @@ const WorshipForm = () => {
     } else {
       await handleSaveWorship(worshipName, worshipTime);
     }
-
-    setWorshipName('');
-    setWorshipTime('');
-    setWorshipLocation('');
-    setEditingWorshipId(null);
-    setParticipants([]);
-    navigate('/');
   };
 
   const handleToggleParticipants = () => {
@@ -609,7 +625,7 @@ const WorshipForm = () => {
                             return (
                               <div
                                 key={s.id}
-                                draggable
+                                draggable={worshipSongs.length > 1}
                                 onDragStart={(e) => handleDragStart(e, index)}
                                 onDragOver={handleDragOver}
                                 onDrop={() => handleDrop(index)}
@@ -624,21 +640,23 @@ const WorshipForm = () => {
                                   gap: '0.5rem',
                                   backgroundColor: draggedIndex === index ? '#f1f5f9' : '#fff',
                                   boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-                                  cursor: 'grab',
+                                  cursor: worshipSongs.length > 1 ? 'grab' : 'default',
                                   opacity: draggedIndex === index ? 0.5 : 1
                                 }}
                               >
                                 <div style={{ display: 'flex', width: '100%', maxWidth: '60vw', alignItems: 'center', gap: '0.5rem' }}>
-                                  <div style={{ color: '#94a3b8', cursor: 'grab' }}>
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                      <circle cx="9" cy="5" r="1" />
-                                      <circle cx="9" cy="12" r="1" />
-                                      <circle cx="9" cy="19" r="1" />
-                                      <circle cx="15" cy="5" r="1" />
-                                      <circle cx="15" cy="12" r="1" />
-                                      <circle cx="15" cy="19" r="1" />
-                                    </svg>
-                                  </div>
+                                  {worshipSongs.length > 1 && (
+                                    <div style={{ color: '#94a3b8', cursor: 'grab' }}>
+                                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <circle cx="9" cy="5" r="1" />
+                                        <circle cx="9" cy="12" r="1" />
+                                        <circle cx="9" cy="19" r="1" />
+                                        <circle cx="15" cy="5" r="1" />
+                                        <circle cx="15" cy="12" r="1" />
+                                        <circle cx="15" cy="19" r="1" />
+                                      </svg>
+                                    </div>
+                                  )}
                                   <span style={{ fontWeight: '500', flex: 1 }}>{song ? song.name : 'Select a song'}</span>
                                 </div>
                                 <input
