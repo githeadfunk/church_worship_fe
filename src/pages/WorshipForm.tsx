@@ -20,6 +20,9 @@ import {
   getWorship,
   getSongs,
   Song,
+   UPLOAD_API_BASE,
+   SongUploadFile,
+
 } from '../services/api';
 
 interface LocalParticipant {
@@ -46,6 +49,8 @@ const formatDate = (d: Date) => {
   const day = String(d.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 };
+
+const getFileUrl = (key: string) => `${UPLOAD_API_BASE}/files/${encodeURIComponent(key)}`;
 
 const WorshipForm = () => {
   const { isAuthenticated, getAccessTokenSilently } = useAuth0();
@@ -798,6 +803,27 @@ const WorshipForm = () => {
                                      />
                                    </div>
                                  </div>
+                                  {/* Upload files for this song */}
+                                  {(() => {
+                                    const song = songs.find((sg) => sg.id === s.songId);
+                                    const files = song?.upload_files || [];
+                                    if (files.length === 0) return null;
+                                    return (
+                                      <div style={{ width: '100%', maxWidth: '60vw', marginTop: '0.5rem' }}>
+                                        <span style={{ fontWeight: 500, fontSize: '0.85rem' }}>Files:</span>
+                                        <ul style={{ margin: '0.25rem 0 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
+                                          {files.map((file) => (
+                                            <li key={file.id}>
+                                              <a href={getFileUrl(file.file_key || (file as any).key || '')} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
+                                                {file.file_name || 'File'}
+                                              </a>
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    );
+                                  })()}
+
                                 {/* Participants section under this song */}
                                 <div style={{ width: '100%', maxWidth: '60vw' }}>
                                   <p style={{ fontSize: '1rem', color: '#666', margin: '0.75rem 0 0.5rem 0', fontWeight: '500' }}>

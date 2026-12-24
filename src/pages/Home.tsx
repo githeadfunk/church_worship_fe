@@ -4,9 +4,10 @@ import { useNavigate } from 'react-router';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { decodeAccessToken } from '../services/auth';
-import { getAccessToken, getWorships, getWorship, setAccessTokenProvider, Worship } from '../services/api';
+import { getAccessToken, getWorships, getWorship, setAccessTokenProvider, Worship, UPLOAD_API_BASE } from '../services/api';
 
 type ValuePiece = Date | null;
+const getFileUrl = (key: string) => `${UPLOAD_API_BASE}/files/${encodeURIComponent(key)}`;
 type Value = ValuePiece | [ValuePiece, ValuePiece];
 
 interface WorshipEvent {
@@ -331,15 +332,33 @@ const Home = () => {
                                     <strong>Comment:</strong> {song.note}
                                   </div>
                                 )}
+                                 {Array.isArray(song.upload_files) && song.upload_files.length > 0 && (
+                                   <div style={{ fontSize: '0.85rem', color: '#444', marginTop: '0.15rem' }}>
+                                     <strong>Files:</strong>
+                                     <ul style={{ margin: '0.15rem 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
+                                       {song.upload_files.map((f) => (
+                                         <li key={f.id}>
+                                           <a href={getFileUrl(f.file_key)} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>
+                                             {f.file_name || 'File'}
+                                           </a>
+                                         </li>
+                                       ))}
+                                     </ul>
+                                   </div>
+                                 )}
+
                                 {Array.isArray(song.participants) && song.participants.length > 0 && (
-                                  <ul style={{ margin: '0.15rem 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem', color: '#555' }}>
-                                    {song.participants.map((p, pIdx) => (
-                                      <li key={pIdx}>
-                                        {p.member_name || `Member #${p.member_id ?? '?'}`}
-                                        {p.role_name ? ` — ${p.role_name}` : ''}
-                                      </li>
-                                    ))}
-                                  </ul>
+                                  <div style={{ fontSize: '0.85rem', color: '#444', marginTop: '0.15rem' }}>
+                                    <strong>Participants:</strong>
+                                    <ul style={{ margin: '0.15rem 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem', color: '#555' }}>
+                                      {song.participants.map((p, pIdx) => (
+                                        <li key={pIdx}>
+                                          {p.member_name || `Member #${p.member_id ?? '?'}`}
+                                          {p.role_name ? ` — ${p.role_name}` : ''}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
                                 )}
                               </li>
                             ))}

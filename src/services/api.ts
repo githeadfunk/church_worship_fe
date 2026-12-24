@@ -223,6 +223,7 @@ export interface Worship {
     title?: string;
     pattern?: string;
     note?: string;
+    upload_files?: { id: number; file_key: string; file_name?: string }[];
     participants?: {
       member_id?: number | null;
       role_id?: number | null;
