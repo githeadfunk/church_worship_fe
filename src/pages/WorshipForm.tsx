@@ -35,6 +35,7 @@ interface LocalSong {
   songId: number | null;
   songName?: string;
   pattern: string;
+  note?: string;
   participants: LocalParticipant[];
   showTeamMenu?: boolean;
 }
@@ -67,6 +68,7 @@ const WorshipForm = () => {
   const [worshipName, setWorshipName] = useState('');
   const [worshipTime, setWorshipTime] = useState('');
   const [worshipLocation, setWorshipLocation] = useState('');
+  const [worshipNote, setWorshipNote] = useState('');
   const [worshipError, setWorshipError] = useState<{ name?: string; time?: string }>({});
 
   const [songs, setSongs] = useState<Song[]>([]);
@@ -139,6 +141,7 @@ const WorshipForm = () => {
       setWorshipName(worshipToEdit.name);
       setWorshipTime((timePart ?? '').slice(0, 5));
       setWorshipLocation(worshipToEdit.location || '');
+      setWorshipNote(worshipToEdit.note || '');
       setEditingWorshipId(worshipToEdit.id);
       // Load songs and their participants from the worship detail
       if (Array.isArray(worshipToEdit.songs) && worshipToEdit.songs.length > 0) {
@@ -149,6 +152,7 @@ const WorshipForm = () => {
             songId: s.song_id ?? (s as any).id ?? null,
             songName: s.name || s.song_name || s.title || undefined,
             pattern: s.pattern || '',
+            note: s.note || '',
             participants: (s.participants || []).map((p, pIndex) => ({
               id: -pIndex - 1,
               serverId: undefined,
@@ -168,6 +172,7 @@ const WorshipForm = () => {
       setWorshipName('');
       setWorshipTime('');
       setWorshipLocation('');
+      setWorshipNote('');
       setEditingWorshipId(null);
       setParticipants([]);
       setWorshipSongs([]);
@@ -255,9 +260,10 @@ const WorshipForm = () => {
 
     const worshipDateString = `${formatDate(selectedDate)} ${time}:00`;
 
-    const payload: { name: string; worship_date: string; location?: string; songs?: { song_id?: number; name: string; pattern?: string; participants?: { member_id: number | null; role_id: number | null }[] }[] } = {
+    const payload: { name: string; worship_date: string; location?: string; note?: string; songs?: { song_id?: number; name: string; pattern?: string; note?: string; participants?: { member_id: number | null; role_id: number | null }[] }[] } = {
       name,
       worship_date: worshipDateString,
+      note: worshipNote.trim(),
     };
     if (worshipLocation.trim()) {
       payload.location = worshipLocation.trim();
@@ -267,6 +273,7 @@ const WorshipForm = () => {
         const song = songs.find((sg) => sg.id === s.songId);
         const songName = song ? song.name : (s.songName || 'Unknown Song');
         const songPattern = s.pattern || (song ? song.pattern : '') || '';
+        const songNote = (s.note || '').trim();
         const participants = s.participants
           .filter((p) => p.memberId != null)
           .map((p) => ({
@@ -277,6 +284,7 @@ const WorshipForm = () => {
           song_id: s.songId ?? undefined,
           name: songName,
           pattern: songPattern,
+          note: songNote,
           participants: participants,
         };
       });
@@ -329,9 +337,10 @@ const WorshipForm = () => {
 
     const worshipDateString = `${formatDate(selectedDate)} ${time}:00`;
 
-    const payload: { name: string; worship_date: string; location?: string; songs?: { song_id?: number; name: string; pattern?: string; participants?: { member_id: number | null; role_id: number | null }[] }[] } = {
+    const payload: { name: string; worship_date: string; location?: string; note?: string; songs?: { song_id?: number; name: string; pattern?: string; note?: string; participants?: { member_id: number | null; role_id: number | null }[] }[] } = {
       name,
       worship_date: worshipDateString,
+      note: worshipNote.trim(),
     };
     if (worshipLocation.trim()) {
       payload.location = worshipLocation.trim();
@@ -341,6 +350,7 @@ const WorshipForm = () => {
       const song = songs.find((sg) => sg.id === s.songId);
       const songName = song ? song.name : (s.songName || 'Unknown Song');
       const songPattern = s.pattern || (song ? song.pattern : '') || '';
+      const songNote = (s.note || '').trim();
       
       const participants = s.participants
         .filter((p) => p.memberId != null)
@@ -355,6 +365,7 @@ const WorshipForm = () => {
         song_id: s.songId ?? undefined,
         name: songName,
         pattern: songPattern,
+        note: songNote,
         participants: participants,
       };
     });
@@ -444,7 +455,7 @@ const WorshipForm = () => {
 
   const handleAddSongRow = () => {
     setWorshipSongs((prev) => [
-      { id: Date.now() + Math.random(), songId: null, pattern: '', participants: [] },
+      { id: Date.now() + Math.random(), songId: null, pattern: '', note: '', participants: [] },
       ...prev,
     ]);
   };
@@ -454,7 +465,7 @@ const WorshipForm = () => {
       prev.map((s) => {
         const song = songs.find((sg) => sg.id === songId);
         const pattern = song?.pattern ?? '';
-        return s.id === id ? { ...s, songId, songName: song?.name ?? s.songName, pattern, participants: [] } : s;
+        return s.id === id ? { ...s, songId, songName: song?.name ?? s.songName, pattern, note: s.note || '', participants: [] } : s;
       })
     );
   };
@@ -639,6 +650,21 @@ const WorshipForm = () => {
                 />
               </div>
             </div>
+            <div className="field-wrapper" style={{ flex: 1, minWidth: '200px' }}>
+              <div className="form-group">
+                <label htmlFor="worship-note">Note:</label>
+                <input
+                  id="worship-note"
+                  type="text"
+                  value={worshipNote}
+                  onChange={(e) => {
+                    setWorshipNote(e.target.value);
+                  }}
+                  placeholder="Enter note"
+                />
+              </div>
+            </div>
+
           </div>
           <div className="field-wrapper">
             <div className="form-group" style={{ justifyContent: 'flex-start' }}>
@@ -660,7 +686,7 @@ const WorshipForm = () => {
                       if (songId) {
                         const song = songs.find((sg) => sg.id === songId);
                         setWorshipSongs((prev) => [
-                          { id: Date.now() + Math.random(), songId, songName: song?.name, pattern: song?.pattern ?? '', participants: [] },
+                          { id: Date.now() + Math.random(), songId, songName: song?.name, pattern: song?.pattern ?? '', note: '', participants: [] },
                           ...prev,
                         ]);
                       }
@@ -733,21 +759,43 @@ const WorshipForm = () => {
                                   )}
                                   <span style={{ fontWeight: '500', flex: 1 }}>{song ? song.name : (s.songName || 'Select a song')}</span>
                                 </div>
-                                <input
-                                  type="text"
-                  value={s.pattern || defaultPattern}
-                  onChange={(e) => setWorshipSongs((prev) =>
-                    prev.map((p) => (p.id === s.id ? { ...p, pattern: e.target.value } : p))
-                  )}
-                  style={{
-                    width: '100%',
-                    maxWidth: '60vw',
-                    padding: '0.25rem 0.5rem',
-                    border: '1px solid #ddd',
-                    borderRadius: '4px',
-                    fontSize: '0.8rem'
-                  }}
-                />
+                                 <div style={{ width: '100%', maxWidth: '60vw', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                     <span style={{ fontSize: '0.8rem', color: '#666', fontWeight: '500' }}>Pattern:</span>
+                                     <input
+                                       type="text"
+                                       value={s.pattern || defaultPattern}
+                                       onChange={(e) => setWorshipSongs((prev) =>
+                                         prev.map((p) => (p.id === s.id ? { ...p, pattern: e.target.value } : p))
+                                       )}
+                                       style={{
+                                         flex: 1,
+                                         padding: '0.25rem 0.5rem',
+                                         border: '1px solid #ddd',
+                                         borderRadius: '4px',
+                                         fontSize: '0.8rem'
+                                       }}
+                                     />
+                                   </div>
+                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                     <span style={{ fontSize: '0.8rem', color: '#666', fontWeight: '500' }}>Note:</span>
+                                     <input
+                                       type="text"
+                                       value={s.note || ''}
+                                       onChange={(e) => setWorshipSongs((prev) =>
+                                         prev.map((p) => (p.id === s.id ? { ...p, note: e.target.value } : p))
+                                       )}
+                                       placeholder="Song note"
+                                       style={{
+                                         flex: 1,
+                                         padding: '0.25rem 0.5rem',
+                                         border: '1px solid #ddd',
+                                         borderRadius: '4px',
+                                         fontSize: '0.8rem'
+                                       }}
+                                     />
+                                   </div>
+                                 </div>
                                 {/* Participants section under this song */}
                                 <div style={{ width: '100%', maxWidth: '60vw' }}>
                                   <p style={{ fontSize: '1rem', color: '#666', margin: '0.75rem 0 0.5rem 0', fontWeight: '500' }}>

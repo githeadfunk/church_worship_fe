@@ -222,6 +222,7 @@ export interface Worship {
     song_name?: string;
     title?: string;
     pattern?: string;
+    note?: string;
     participants?: {
       member_id?: number | null;
       role_id?: number | null;
@@ -272,10 +273,12 @@ export async function createWorship(
     name: string; 
     worship_date: string; 
     location?: string; 
+    note?: string;
     songs?: {
       song_id?: number;
       name: string;
       pattern?: string;
+      note?: string;
       participants?: {
         member_id: number | null;
         role_id: number | null;
@@ -290,7 +293,22 @@ export async function createWorship(
 /** PUT /worship/:id - updates an existing worship service */
 export async function updateWorship(
   id: number,
-  worship: { name: string; worship_date: string; location?: string },
+  worship: { 
+    name: string; 
+    worship_date: string; 
+    location?: string; 
+    note?: string;
+    songs?: {
+      song_id?: number;
+      name: string;
+      pattern?: string;
+      note?: string;
+      participants?: {
+        member_id: number | null;
+        role_id: number | null;
+      }[];
+    }[];
+  },
   options?: ApiRequestOptions
 ): Promise<ApiResponse<any>> {
   return apiPut<any>(`/worship/${id}`, worship, options);
