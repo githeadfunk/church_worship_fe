@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { decodeAccessToken } from '../services/auth';
-import { getAccessToken, getWorships, setAccessTokenProvider, Worship, WorshipParticipant, getWorshipParticipants, getWorshipMembers, getWorshipRoles, WorshipMember, WorshipRole } from '../services/api';
+import { getAccessToken, getWorships, getWorship, setAccessTokenProvider, Worship } from '../services/api';
 
 type ValuePiece = Date | null;
 type Value = ValuePiece | [ValuePiece, ValuePiece];
@@ -27,11 +27,6 @@ const Home = () => {
 
   const [worships, setWorships] = useState<Worship[]>([]);
   const [loading, setLoading] = useState(false);
-  const [participantsByWorshipId, setParticipantsByWorshipId] = useState<Record<number, WorshipParticipant[]>>({});
-  const [members, setMembers] = useState<WorshipMember[]>([]);
-  const [roles, setRoles] = useState<WorshipRole[]>([]);
-  const membersLoadAttempted = useRef(false);
-
   const lastLoadedKey = useRef<string>('');
   const formatDate = (d: Date) => {
     const year = d.getFullYear();
@@ -146,55 +141,6 @@ const Home = () => {
     loadWorships();
   }, [isAuthenticated, selectedMonthDate]);
 
-  useEffect(() => {
-    if (
-      worshipsForSelectedDate.length > 0 &&
-      members.length === 0 &&
-      !membersLoadAttempted.current
-    ) {
-      membersLoadAttempted.current = true;
-      fetchMembersAndRoles();
-    }
-  }, [worshipsForSelectedDate, members.length]);
-
-  // Load participants for each worship shown in the details section
-  useEffect(() => {
-    const toLoad = worshipsForSelectedDate.filter(
-      (w) => !(w.id in participantsByWorshipId)
-    );
-    toLoad.forEach((w) => loadWorshipParticipants(w.id));
-  }, [worshipsForSelectedDate, participantsByWorshipId]);
-
-  const loadWorshipParticipants = async (worshipId: number) => {
-    if (members.length === 0 || roles.length === 0) {
-      membersLoadAttempted.current = true;
-      await fetchMembersAndRoles();
-    }
-    const result = await getWorshipParticipants(worshipId);
-    if (result.success) {
-      setParticipantsByWorshipId((prev) => ({
-        ...prev,
-        [worshipId]: result.data.participants || [],
-      }));
-    }
-  };
-
-  const fetchMembersAndRoles = async () => {
-    membersLoadAttempted.current = true;
-    try {
-      const membersResult = await getWorshipMembers();
-      if (membersResult.success) {
-        setMembers(membersResult.data.members || []);
-      }
-      const rolesResult = await getWorshipRoles();
-      if (rolesResult.success) {
-        setRoles(rolesResult.data.roles || []);
-      }
-    } catch (err) {
-      console.error('Failed to load members and roles:', err);
-    }
-  };
-
   const handleEditWorship = (worship: Worship) => {
     const [datePart] = worship.worship_date.split(' ');
     const worshipDate = new Date(`${datePart}T00:00:00`);
@@ -304,33 +250,6 @@ const Home = () => {
                   Worships on {selectedDate?.toDateString()}
                 </h3>
                 {worshipsForSelectedDate.map((worship) => {
-                  const dayParticipants =
-                    participantsByWorshipId[worship.id] || [];
-                  const participantNames = dayParticipants
-                    .map((p) => {
-                      const member = members.find((m) => String(m.id) === String(p.member_id));
-                      if (!member) {
-                        if (!membersLoadAttempted.current) {
-                          return 'Loading members...';
-                        }
-                        return 'Unknown member';
-                      }
-                      const role = roles.find((r) => String(r.id) === String(p.role_id));
-                      return `${member.name}${role ? ` (${role.name})` : ''}`;
-                    })
-                    .join(', ');
-                  const time = (worship.worship_date.split(' ')[1] || '').slice(
-                    0,
-                    5
-                  );
-                  const location = worship.location || '';
-                  let text = 'Worship event: ' + worship.name + ', ' + time;
-                  if (location) {
-                    text += ', at ' + location;
-                  }
-                  if (participantNames) {
-                    text += ', participants are: ' + participantNames;
-                  }
                   return (
                     <div
                       key={worship.id}
@@ -350,7 +269,7 @@ const Home = () => {
                           fontSize: '1.05rem',
                         }}
                       >
-                        {text}
+                        {worship.name}
                       </span>
                       <button
                         type="button"

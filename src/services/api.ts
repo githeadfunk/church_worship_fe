@@ -235,6 +235,22 @@ export async function getWorships(
   }
   return result;
 }
+/** GET /worship/:id - fetches a single worship service by id */
+export async function getWorship(
+  id: number,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<Worship>> {
+  const result = await apiGet<any>(`/worship/${id}`, options);
+  if (result.success) {
+    const worship = result.data.worship || result.data.data || result.data;
+    if (worship && typeof worship === 'object') {
+      return { ...result, data: worship };
+    }
+  }
+  return result;
+}
+
+
 
 /** POST /worship - creates a new worship service */
 export async function createWorship(
