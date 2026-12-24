@@ -658,7 +658,7 @@ const WorshipForm = () => {
                 />
                                 {/* Participants section under this song */}
                                 <div style={{ width: '100%', maxWidth: '60vw' }}>
-                                  <p style={{ fontSize: '0.7rem', color: '#666', margin: '0.25rem 0' }}>
+                                  <p style={{ fontSize: '1rem', color: '#666', margin: '0.75rem 0 0.5rem 0', fontWeight: '500' }}>
                                     Participants ({s.participants.length})
                                   </p>
                                   {s.participants.map((p) => (
@@ -668,15 +668,18 @@ const WorshipForm = () => {
                                         display: 'flex',
                                         justifyContent: 'space-between',
                                         alignItems: 'center',
-                                        padding: '0.25rem 0',
+                                        padding: '0.5rem 0',
                                         borderBottom: '1px solid #eee',
-                                        fontSize: '0.7rem'
+                                        fontSize: '1rem'
                                       }}
                                     >
-                                        <div style={{ display: 'flex', gap: '0.25rem', flex: 1 }}>
+                                        <div style={{ display: 'flex', gap: '0.5rem', flex: 1 }}>
                                           <select
                                             value={p.memberId ?? ''}
-                                            onChange={(e) =>
+                                            onChange={(e) => {
+                                              const selectedMemberId = e.target.value ? Number(e.target.value) : null;
+                                              const member = members.find(m => m.id === selectedMemberId);
+                                              const defaultRoleId = member?.role_id;
                                               setWorshipSongs((prev) =>
                                                 prev.map((pp) =>
                                                   pp.id === s.id
@@ -684,15 +687,19 @@ const WorshipForm = () => {
                                                         ...pp,
                                                         participants: pp.participants.map((ppp) =>
                                                           ppp.id === p.id
-                                                            ? { ...ppp, memberId: e.target.value ? Number(e.target.value) : null }
+                                                            ? { 
+                                                                ...ppp, 
+                                                                memberId: selectedMemberId,
+                                                                roleId: (ppp.roleId === null && defaultRoleId) ? defaultRoleId : ppp.roleId
+                                                              }
                                                             : ppp
                                                         ),
                                                       }
                                                     : pp
                                                 )
-                                              )
-                                            }
-                                            style={{ flex: 1, padding: '0.15rem', border: '1px solid #ddd', borderRadius: '3px', fontSize: '0.6rem' }}
+                                              );
+                                            }}
+                                            style={{ flex: 1, padding: '0.4rem', border: '1px solid #ddd', borderRadius: '4px', fontSize: '0.9rem' }}
                                           >
                                             <option value="">-- Member --</option>
                                             {members.map((m) => (
@@ -719,7 +726,7 @@ const WorshipForm = () => {
                                                 )
                                               )
                                             }
-                                            style={{ flex: 1, padding: '0.15rem', border: '1px solid #ddd', borderRadius: '3px', fontSize: '0.6rem' }}
+                                            style={{ flex: 1, padding: '0.4rem', border: '1px solid #ddd', borderRadius: '4px', fontSize: '0.9rem' }}
                                           >
                                             <option value="">-- Role --</option>
                                             {roles.map((r) => (
@@ -746,12 +753,13 @@ const WorshipForm = () => {
                                             )
                                           }
                                           style={{
-                                            padding: '0.1rem 0.3rem',
+                                            marginLeft: '0.5rem',
+                                            padding: '0.25rem 0.5rem',
                                             background: '#ffebee',
                                             color: '#c62828',
                                             border: 'none',
-                                            borderRadius: '3px',
-                                            fontSize: '0.6rem',
+                                            borderRadius: '4px',
+                                            fontSize: '0.8rem',
                                             cursor: 'pointer'
                                           }}
                                         >
@@ -775,14 +783,14 @@ const WorshipForm = () => {
                                         )
                                       )}
                                       style={{
-                                        padding: '0.2rem 0.4rem',
+                                        padding: '0.4rem 0.8rem',
                                         background: '#e3f2fd',
                                         color: '#1565c0',
                                         border: '1px solid #90caf9',
                                         borderRadius: '4px',
-                                        fontSize: '0.7rem',
+                                        fontSize: '0.9rem',
                                         cursor: 'pointer',
-                                        marginTop: s.participants.length > 0 ? '0.25rem' : '0'
+                                        marginTop: '0.75rem'
                                       }}
                                     >
                                       Add participant
