@@ -17,6 +17,8 @@ import {
   deleteWorshipParticipant,
   updateWorship,
   getWorshipParticipants,
+  getSongs,
+  Song,
 } from '../services/api';
 
 interface LocalParticipant {
@@ -24,6 +26,15 @@ interface LocalParticipant {
   serverId?: number;
   memberId: number | null;
   roleId: number | null;
+}
+
+interface LocalSong {
+  id: number;
+  serverId?: number;
+  songId: number | null;
+  pattern: string;
+  participants: LocalParticipant[];
+  showTeamMenu?: boolean;
 }
 
 const formatDate = (d: Date) => {
@@ -51,6 +62,12 @@ const WorshipForm = () => {
   const [worshipTime, setWorshipTime] = useState('');
   const [worshipLocation, setWorshipLocation] = useState('');
   const [worshipError, setWorshipError] = useState<{ name?: string; time?: string }>({});
+
+  const [songs, setSongs] = useState<Song[]>([]);
+  const [worshipSongs, setWorshipSongs] = useState<LocalSong[]>([]);
+  const [showSongsTable, setShowSongsTable] = useState(false);
+  const [songsLoading, setSongsLoading] = useState(false);
+  const [songError, setSongError] = useState<string | null>(null);
 
   const [members, setMembers] = useState<WorshipMember[]>([]);
   const [roles, setRoles] = useState<WorshipRole[]>([]);
@@ -84,6 +101,8 @@ const WorshipForm = () => {
     setWorshipError({});
     setShowParticipantsTable(false);
     setParticipantsError(null);
+    setShowSongsTable(false);
+    setSongError(null);
 
     if (worshipToEdit) {
       const [datePart, timePart] = worshipToEdit.worship_date.split(' ');
@@ -99,8 +118,10 @@ const WorshipForm = () => {
       setWorshipLocation('');
       setEditingWorshipId(null);
       setParticipants([]);
+      setWorshipSongs([]);
       fetchMembersAndRoles();
     }
+    fetchSongs();
   }, [isAuthenticated, worshipToEdit]);
 
   const fetchMembersAndRoles = async () => {
@@ -135,6 +156,24 @@ const WorshipForm = () => {
       console.error(err);
     } finally {
       setParticipantsLoading(false);
+    }
+  };
+
+  const fetchSongs = async () => {
+    setSongsLoading(true);
+    setSongError(null);
+    try {
+      const result = await getSongs();
+      if (result.success) {
+        setSongs(result.data.songs || []);
+      } else {
+        setSongError(result.error.message || 'Failed to load songs');
+      }
+    } catch (err) {
+      setSongError('An unexpected error occurred while loading songs.');
+      console.error(err);
+    } finally {
+      setSongsLoading(false);
     }
   };
 
@@ -233,30 +272,8 @@ const WorshipForm = () => {
       if (result.success) {
         const worshipId = result.data?.id || result.data?.worship?.id;
 
-        if (worshipId && participants.length > 0) {
-          for (const p of participants) {
-            if (!p.memberId) continue;
-
-            const participantPayload: {
-              worship_id: number;
-              member_id: number;
-              role_id?: number;
-            } = {
-              worship_id: worshipId,
-              member_id: p.memberId,
-            };
-            if (p.roleId) {
-              participantPayload.role_id = p.roleId;
-            }
-
-            const participantResult = await createWorshipParticipant(
-              participantPayload
-            );
-            if (!participantResult.success) {
-              console.error('Failed to add worship participant:', participantResult.error);
-            }
-          }
-        }
+        // Participants are now per-song and managed locally (no backend API
+        // for song-participant associations yet). We keep them in local state.
       } else {
         console.error('Failed to add worship:', result.error);
         alert('Failed to add worship: ' + result.error.message);
@@ -332,6 +349,36 @@ const WorshipForm = () => {
     setShowParticipantsTable(false);
   };
 
+  const handleToggleSongs = () => {
+    setShowSongsTable((prev) => !prev);
+  };
+
+  const handleAddSongRow = () => {
+    setWorshipSongs((prev) => [
+      { id: Date.now() + Math.random(), songId: null, pattern: '', participants: [] },
+      ...prev,
+    ]);
+  };
+
+  const handleSongChange = (id: number, songId: number | null) => {
+    setWorshipSongs((prev) =>
+      prev.map((s) => {
+        const song = songs.find((sg) => sg.id === songId);
+        const pattern = song?.pattern ?? '';
+        return s.id === id ? { ...s, songId, pattern, participants: [] } : s;
+      })
+    );
+  };
+
+  const handleDeleteSongRow = (id: number) => {
+    setWorshipSongs((prev) => prev.filter((s) => s.id !== id));
+  };
+
+  const handleRemoveAllSongs = () => {
+    setWorshipSongs([]);
+    setShowSongsTable(false);
+  };
+
   const handleAddTeamMembers = async (teamId: number) => {
     setParticipantsLoading(true);
     try {
@@ -357,6 +404,35 @@ const WorshipForm = () => {
     }
   };
 
+  const handleAddTeamMembersToSong = async (songId: number, teamId: number) => {
+    setParticipantsLoading(true);
+    try {
+      const result = await getWorshipTeamMembers(teamId);
+      if (result.success) {
+        const teamMembers = result.data.teamMembers || [];
+        const newParticipants = teamMembers.map((tm) => ({
+          id: Date.now() + Math.random(),
+          memberId: tm.member_id,
+          roleId: tm.role_id ?? null,
+        }));
+        setWorshipSongs((prev) =>
+          prev.map((s) =>
+            s.id === songId
+              ? { ...s, participants: [...s.participants, ...newParticipants] }
+              : s
+          )
+        );
+      } else {
+        setParticipantsError(result.error.message || 'Failed to load team members');
+      }
+    } catch (err) {
+      setParticipantsError('An unexpected error occurred while loading team members.');
+      console.error(err);
+    } finally {
+      setParticipantsLoading(false);
+    }
+  };
+
   const handleCancel = () => {
     setWorshipName('');
     setWorshipTime('');
@@ -367,7 +443,6 @@ const WorshipForm = () => {
     navigate('/');
   };
 
-  const pageTitle = isEditing ? 'Edit Worship' : 'Add Worship';
   const submitButtonLabel = isEditing ? 'Update' : 'Save';
 
   return (
@@ -381,194 +456,370 @@ const WorshipForm = () => {
         >
           ← Back to Calendar
         </button>
-        <h2>{pageTitle}</h2>
         {isEditing && worshipToEdit && (
           <p style={{ color: '#888', fontSize: '0.9rem', marginBottom: '1rem' }}>
             Editing: {worshipToEdit.name}
-          </p>
-        )}
-        {!isEditing && initialSelectedDate && (
-          <p style={{ color: '#888', fontSize: '0.9rem', marginBottom: '1rem' }}>
-            Date: {initialSelectedDate.toDateString()}
           </p>
         )}
         <div className="add-worship-form">
           <h3>
             {editingWorshipId ? 'Edit worship' : `Add worship on ${initialSelectedDate?.toDateString()}`}
           </h3>
-          <div className="field-wrapper">
-            <div className="form-group">
-              <label htmlFor="worship-name">Name:</label>
-              <input
-                id="worship-name"
-                type="text"
-                value={worshipName}
-                onChange={(e) => {
-                  setWorshipName(e.target.value);
-                  setWorshipError((prev) => ({ ...prev, name: '' }));
-                }}
-                placeholder="Enter worship name"
-              />
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+            <div className="field-wrapper" style={{ flex: 1, minWidth: '200px' }}>
+              <div className="form-group">
+                <label htmlFor="worship-name">Name:</label>
+                <input
+                  id="worship-name"
+                  type="text"
+                  value={worshipName}
+                  onChange={(e) => {
+                    setWorshipName(e.target.value);
+                    setWorshipError((prev) => ({ ...prev, name: '' }));
+                  }}
+                  placeholder="Enter worship name"
+                />
+              </div>
+              {worshipError.name && (
+                <span className="error-message">{worshipError.name}</span>
+              )}
             </div>
-            {worshipError.name && (
-              <span className="error-message">{worshipError.name}</span>
-            )}
-          </div>
-          <div className="field-wrapper">
-            <div className="form-group">
-              <label htmlFor="worship-time">Time:</label>
-              <select
-                id="worship-time"
-                value={worshipTime}
-                onChange={(e) => {
-                  setWorshipTime(e.target.value);
-                  setWorshipError((prev) => ({ ...prev, time: '' }));
-                }}
-              >
-                <option value="">Select time</option>
-                {worshipTimes.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+            <div className="field-wrapper" style={{ flex: 1, minWidth: '150px' }}>
+              <div className="form-group">
+                <label htmlFor="worship-time">Time:</label>
+                <select
+                  id="worship-time"
+                  value={worshipTime}
+                  onChange={(e) => {
+                    setWorshipTime(e.target.value);
+                    setWorshipError((prev) => ({ ...prev, time: '' }));
+                  }}
+                >
+                  <option value="">Select time</option>
+                  {worshipTimes.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {worshipError.time && (
+                <span className="error-message">{worshipError.time}</span>
+              )}
             </div>
-            {worshipError.time && (
-              <span className="error-message">{worshipError.time}</span>
-            )}
-          </div>
-          <div className="field-wrapper">
-            <div className="form-group">
-              <label htmlFor="worship-location">Location:</label>
-              <input
-                id="worship-location"
-                type="text"
-                value={worshipLocation}
-                onChange={(e) => {
-                  setWorshipLocation(e.target.value);
-                  setWorshipError((prev) => ({ ...prev, location: '' }));
-                }}
-                placeholder="Enter location"
-              />
+            <div className="field-wrapper" style={{ flex: 1, minWidth: '200px' }}>
+              <div className="form-group">
+                <label htmlFor="worship-location">Location:</label>
+                <input
+                  id="worship-location"
+                  type="text"
+                  value={worshipLocation}
+                  onChange={(e) => {
+                    setWorshipLocation(e.target.value);
+                    setWorshipError((prev) => ({ ...prev, location: '' }));
+                  }}
+                  placeholder="Enter location"
+                />
+              </div>
             </div>
           </div>
           <div className="field-wrapper">
             <div className="form-group" style={{ justifyContent: 'flex-start' }}>
-              <label htmlFor="participants" style={{ margin: 0, fontSize: '0.9rem', color: '#aaa', fontWeight: '500' }}>
-                Participants:
+              <label htmlFor="songs" style={{ margin: 0, fontSize: '0.9rem', color: '#aaa', fontWeight: '500' }}>
+                Songs:
               </label>
-              {!showParticipantsTable && (
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button type="button" onClick={handleToggleParticipants} disabled={participantsLoading}>
-                    Add member
-                  </button>
-                  <button type="button" onClick={() => setShowTeamsMenu(!showTeamsMenu)} disabled={participantsLoading}>
-                    Add team
-                  </button>
-                  {showTeamsMenu && (
-                    <div style={{ position: 'absolute', top: '100%', left: 0, backgroundColor: '#fff', border: '1px solid #ddd', zIndex: 10, minWidth: '150px' }}>
-                      {teams.map((team) => (
-                        <button key={team.id} onClick={() => handleAddTeamMembers(team.id)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem' }}>
-                          {team.name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-              {showParticipantsTable && (
-                <>
-                  <button type="button" onClick={handleToggleParticipants} disabled={participantsLoading}>
-                    Add member
-                  </button>
-                  <button type="button" onClick={() => setShowTeamsMenu(!showTeamsMenu)} disabled={participantsLoading}>
-                    Add team
-                  </button>
-                  {showTeamsMenu && (
-                    <div style={{ position: 'absolute', top: '100%', left: 0, backgroundColor: '#fff', border: '1px solid #ddd', zIndex: 10, minWidth: '150px' }}>
-                      {teams.map((team) => (
-                        <button key={team.id} onClick={() => handleAddTeamMembers(team.id)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem' }}>
-                          {team.name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <button type="button" onClick={handleRemoveAllParticipants} disabled={participantsLoading}>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <button type="button" onClick={handleToggleSongs} disabled={songsLoading}>
+                  Manage songs
+                </button>
+              </div>
+              {showSongsTable && (
+                <div style={{ marginTop: '0.5rem' }}>
+                  <select
+                    id="worship-song-add"
+                    value=""
+                    onChange={(e) => {
+                      const songId = e.target.value ? Number(e.target.value) : null;
+                      if (songId) {
+                        setWorshipSongs((prev) => [
+                          { id: Date.now() + Math.random(), songId, pattern: '', participants: [] },
+                          ...prev,
+                        ]);
+                      }
+                    }}
+                    style={{ width: '400px', boxSizing: 'border-box', padding: '0.75rem', borderRadius: '4px', border: '1px solid #ddd', fontSize: '1rem' }}
+                  >
+                    <option value="">-- Add song --</option>
+                    {songsLoading ? (
+                      <option disabled>Loading songs...</option>
+                    ) : songError ? (
+                      <option disabled>{songError}</option>
+                    ) : (
+                      songs.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <button type="button" onClick={handleRemoveAllSongs} disabled={songsLoading}>
                     Remove all
                   </button>
-                </>
+                  <div style={{ marginTop: '0.5rem' }}>
+                    {songError && <p className="error-message" style={{ padding: '0.5rem', margin: 0 }}>{songError}</p>}
+                    {songsLoading && <p style={{ padding: '0.5rem', margin: 0, color: '#666' }}>Loading songs...</p>}
+                    {!songsLoading && (
+                      <div>
+                        {worshipSongs.length === 0 ? (
+                          <p style={{ padding: '0.75rem', textAlign: 'center', color: '#666' }}>
+                            No songs added.
+                          </p>
+                        ) : (
+                          worshipSongs.map((s) => {
+                            const song = songs.find((sg) => sg.id === s.songId);
+                            const defaultPattern = song?.pattern ?? '';
+                            return (
+                              <div key={s.id} style={{
+                                padding: '1rem',
+                                border: '1px solid #e0e0e0',
+                                borderRadius: '10px',
+                                marginBottom: '0.75rem',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                gap: '0.5rem',
+                                backgroundColor: '#fff',
+                                boxShadow: '0 2px 6px rgba(0,0,0,0.06)'
+                              }}>
+                                <span style={{ fontWeight: '500', width: '100%', maxWidth: '60vw' }}>{song ? song.name : 'Select a song'}</span>
+                                <input
+                                  type="text"
+                  value={s.pattern || defaultPattern}
+                  onChange={(e) => setWorshipSongs((prev) =>
+                    prev.map((p) => (p.id === s.id ? { ...p, pattern: e.target.value } : p))
+                  )}
+                  style={{
+                    width: '100%',
+                    maxWidth: '60vw',
+                    padding: '0.25rem 0.5rem',
+                    border: '1px solid #ddd',
+                    borderRadius: '4px',
+                    fontSize: '0.8rem'
+                  }}
+                />
+                                {/* Participants section under this song */}
+                                <div style={{ width: '100%', maxWidth: '60vw' }}>
+                                  <p style={{ fontSize: '0.7rem', color: '#666', margin: '0.25rem 0' }}>
+                                    Participants ({s.participants.length})
+                                  </p>
+                                  {s.participants.length === 0 ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setWorshipSongs((prev) =>
+                                        prev.map((p) =>
+                                          p.id === s.id
+                                            ? {
+                                                ...p,
+                                                participants: [
+                                                  ...p.participants,
+                                                  { id: Date.now() + Math.random(), memberId: null, roleId: null },
+                                                ],
+                                              }
+                                            : p
+                                        )
+                                      )}
+                                      style={{
+                                        padding: '0.2rem 0.4rem',
+                                        background: '#e3f2fd',
+                                        color: '#1565c0',
+                                        border: '1px solid #90caf9',
+                                        borderRadius: '4px',
+                                        fontSize: '0.7rem',
+                                        cursor: 'pointer'
+                                      }}
+                                    >
+                                      Add participant
+                                    </button>
+                                  ) : (
+                                    s.participants.map((p) => (
+                                      <div
+                                        key={p.id}
+                                        style={{
+                                          display: 'flex',
+                                          justifyContent: 'space-between',
+                                          alignItems: 'center',
+                                          padding: '0.25rem 0',
+                                          borderBottom: '1px solid #eee',
+                                          fontSize: '0.7rem'
+                                        }}
+                                      >
+                                        <div style={{ display: 'flex', gap: '0.25rem', flex: 1 }}>
+                                          <select
+                                            value={p.memberId ?? ''}
+                                            onChange={(e) =>
+                                              setWorshipSongs((prev) =>
+                                                prev.map((pp) =>
+                                                  pp.id === s.id
+                                                    ? {
+                                                        ...pp,
+                                                        participants: pp.participants.map((ppp) =>
+                                                          ppp.id === p.id
+                                                            ? { ...ppp, memberId: e.target.value ? Number(e.target.value) : null }
+                                                            : ppp
+                                                        ),
+                                                      }
+                                                    : pp
+                                                )
+                                              )
+                                            }
+                                            style={{ flex: 1, padding: '0.15rem', border: '1px solid #ddd', borderRadius: '3px', fontSize: '0.6rem' }}
+                                          >
+                                            <option value="">-- Member --</option>
+                                            {members.map((m) => (
+                                              <option key={m.id} value={m.id}>
+                                                {m.name}
+                                              </option>
+                                            ))}
+                                          </select>
+                                          <select
+                                            value={p.roleId ?? ''}
+                                            onChange={(e) =>
+                                              setWorshipSongs((prev) =>
+                                                prev.map((pp) =>
+                                                  pp.id === s.id
+                                                    ? {
+                                                        ...pp,
+                                                        participants: pp.participants.map((ppp) =>
+                                                          ppp.id === p.id
+                                                            ? { ...ppp, roleId: e.target.value ? Number(e.target.value) : null }
+                                                            : ppp
+                                                        ),
+                                                      }
+                                                    : pp
+                                                )
+                                              )
+                                            }
+                                            style={{ flex: 1, padding: '0.15rem', border: '1px solid #ddd', borderRadius: '3px', fontSize: '0.6rem' }}
+                                          >
+                                            <option value="">-- Role --</option>
+                                            {roles.map((r) => (
+                                              <option key={r.id} value={r.id}>
+                                                {r.name}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setWorshipSongs((prev) =>
+                                              prev.map((pp) =>
+                                                pp.id === s.id
+                                                  ? {
+                                                      ...pp,
+                                                      participants: pp.participants.filter(
+                                                        (ppp) => ppp.id !== p.id
+                                                      ),
+                                                    }
+                                                  : pp
+                                              )
+                                            )
+                                          }
+                                          style={{
+                                            padding: '0.1rem 0.3rem',
+                                            background: '#ffebee',
+                                            color: '#c62828',
+                                            border: 'none',
+                                            borderRadius: '3px',
+                                            fontSize: '0.6rem',
+                                            cursor: 'pointer'
+                                          }}
+                                        >
+                                          Remove
+                                        </button>
+                                      </div>
+                                    ))
+                                  )}
+                                </div>
+                                {/* Add team button per song */}
+                                <div style={{ width: '100%', maxWidth: '60vw', marginTop: '0.25rem' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setWorshipSongs((prev) =>
+                                      prev.map((pp) =>
+                                        pp.id === s.id ? { ...pp, showTeamMenu: !pp.showTeamMenu } : pp
+                                      )
+                                    )}
+                                    style={{
+                                      padding: '0.2rem 0.4rem',
+                                      background: '#e3f2fd',
+                                      color: '#1565c0',
+                                      border: '1px solid #90caf9',
+                                      borderRadius: '4px',
+                                      fontSize: '0.7rem',
+                                      cursor: 'pointer',
+                                      marginRight: '0.25rem'
+                                    }}
+                                  >
+                                    Add team
+                                  </button>
+                                  {s.showTeamMenu && (
+                                    <div style={{ display: 'inline-block', position: 'relative' }}>
+                                      {teams.map((team) => (
+                                        <button
+                                          key={team.id}
+                                          type="button"
+                                          onClick={() => {
+                                            handleAddTeamMembersToSong(s.id, team.id);
+                                            setWorshipSongs((prev) =>
+                                              prev.map((pp) =>
+                                                pp.id === s.id ? { ...pp, showTeamMenu: false } : pp
+                                              )
+                                            );
+                                          }}
+                                          style={{
+                                            display: 'inline-block',
+                                            padding: '0.2rem 0.4rem',
+                                            background: '#fff',
+                                            color: '#333',
+                                            border: '1px solid #ddd',
+                                            borderRadius: '4px',
+                                            fontSize: '0.7rem',
+                                            cursor: 'pointer',
+                                            marginRight: '0.25rem'
+                                          }}
+                                        >
+                                          {team.name}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSongRow(s.id)}
+                                  style={{
+                                    padding: '0.25rem 0.5rem',
+                                    borderRadius: '4px',
+                                    background: '#fee2e2',
+                                    color: '#c53030',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    fontSize: '0.8rem'
+                                  }}
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
-            {showParticipantsTable && (
-              <div style={{ marginTop: '0.5rem', overflowX: 'auto', maxHeight: '40vh', overflowY: 'auto', border: '1px solid #e0e0e0', borderRadius: '8px', backgroundColor: '#fff' }}>
-                {participantsError && <p className="error-message" style={{ padding: '0.5rem', margin: 0 }}>{participantsError}</p>}
-                {participantsLoading && <p style={{ padding: '0.5rem', margin: 0, color: '#666' }}>Loading members and roles...</p>}
-                {!participantsLoading && (
-                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '2px solid #333' }}>
-                        <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Name</th>
-                        <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Role</th>
-                        <th style={{ textAlign: 'left', padding: '0.75rem', color: '#333', backgroundColor: '#f5f5f5' }}>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {participants.length === 0 ? (
-                        <tr>
-                          <td colSpan={3} style={{ padding: '0.75rem', textAlign: 'center', color: '#666' }}>
-                            No participants added.
-                          </td>
-                        </tr>
-                      ) : (
-                        participants.map((p) => (
-                          <tr key={p.id} style={{ borderBottom: '1px solid #e0e0e0' }}>
-                            <td style={{ padding: '0.75rem' }}>
-                              <select
-                                value={p.memberId ?? ''}
-                                onChange={(e) => handleParticipantNameChange(p.id, e.target.value ? Number(e.target.value) : null)}
-                                style={{ width: '100%', boxSizing: 'border-box', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }}
-                              >
-                                <option value="">-- Select member --</option>
-                                {members.map((m) => (
-                                  <option key={m.id} value={m.id}>
-                                    {m.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
-                            <td style={{ padding: '0.75rem' }}>
-                              <select
-                                value={p.roleId ?? ''}
-                                onChange={(e) => handleParticipantRoleChange(p.id, e.target.value ? Number(e.target.value) : null)}
-                                style={{ width: '100%', boxSizing: 'border-box', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }}
-                              >
-                                <option value="">-- No role --</option>
-                                {roles.map((r) => (
-                                  <option key={r.id} value={r.id}>
-                                    {r.name}
-                                  </option>
-                                ))}
-                              </select>
-                            </td>
-                            <td style={{ padding: '0.75rem', textAlign: 'left' }}>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteParticipantRow(p.id)}
-                                className="delete-member-btn"
-                                title="Delete participant"
-                                style={{ padding: '0.4rem', borderRadius: '4px' }}
-                              >
-                                ✕
-                              </button>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-            )}
           </div>
           <div className="add-worship-actions">
             <button

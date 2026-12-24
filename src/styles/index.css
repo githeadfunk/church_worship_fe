@@ -434,7 +434,6 @@ button:focus-visible {
   text-align: left;
   display: inline-block;
   width: 100%;
-  max-width: 420px;
 }
 
 .add-worship-form h3 {
