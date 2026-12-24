@@ -16,7 +16,7 @@ export const Auth0ProviderWithNavigate = ({ children }: Auth0ProviderWithNavigat
   const redirectUri = window.location.origin + '/callback';
 
   const onRedirectCallback = (appState?: AppState) => {
-    navigate(appState?.returnTo || '/');
+    navigate(appState?.returnTo || '/profile');
   };
 
   if (!(domain && clientId)) {

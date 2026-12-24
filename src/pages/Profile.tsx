@@ -1,79 +1,76 @@
 import { useState, useEffect } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
-
-const AccessTokenDisplay = () => {
-  const { getAccessTokenSilently, isAuthenticated, loginWithRedirect } = useAuth0();
-  const [token, setToken] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const getToken = async () => {
-      try {
-        const accessToken = await getAccessTokenSilently();
-        setToken(accessToken || null);
-      } catch (e: any) {
-        setError(e.message);
-        console.error(e);
-      }
-    };
-
-    if (isAuthenticated) {
-      getToken();
-    }
-  }, [getAccessTokenSilently, isAuthenticated]);
-
-  if (error) {
-    // "Missing Refresh Token" means the SDK cannot silently obtain a new
-    // access token because no refresh token was stored. The most reliable
-    // recovery is to re-authenticate (which re-issues a refresh token when
-    // "Allow Offline Access" is enabled in the Auth0 Application).
-    const needsReLogin =
-      /missing refresh token|invalid_grant|login_required|interaction_required/i.test(
-        error
-      );
-
-    return (
-      <div className="error-text">
-        <p>Error fetching token: {error}</p>
-        {needsReLogin ? (
-          <button
-            className="btn-small"
-            onClick={() => {
-              void loginWithRedirect({
-                authorizationParams: {
-                  prompt: 'consent', // force re-issuance of refresh token
-                },
-              });
-            }}
-          >
-            Log in again
-          </button>
-        ) : null}
-        <p><small>Note: If you don't have an Audience configured, you get an opaque token instead of a JWT.</small></p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="token-container">
-      <pre className="token-box">{token || 'Fetching token...'}</pre>
-      <button 
-        className="btn-small" 
-        onClick={() => {
-          if (token) {
-            navigator.clipboard.writeText(token);
-            alert('Token copied to clipboard!');
-          }
-        }}
-      >
-        Copy Token
-      </button>
-    </div>
-  );
-};
+import { getWorshipMembers, WorshipMember, setAccessTokenProvider, getUserByAuth0Id, createUser } from '../services/api';
 
 const Profile = () => {
-  const { user } = useAuth0();
+  const { user, getAccessTokenSilently } = useAuth0();
+
+  const [fullName, setFullName] = useState(user?.name || '');
+  const [isNewUser, setIsNewUser] = useState(false);
+  const [isWorshipMember, setIsWorshipMember] = useState(false);
+  const [members, setMembers] = useState<WorshipMember[]>([]);
+  const [loadingMembers, setLoadingMembers] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  const handleSave = async () => {
+    if (!user?.sub) return;
+    setSaving(true);
+    setSaveMessage(null);
+    try {
+      const result = await createUser({
+        auth0_sub: user.sub,
+        full_name: fullName || undefined,
+      });
+      if (result.success) {
+        setSaveMessage('Profile created successfully!');
+        setIsNewUser(false);
+      } else {
+        setSaveMessage(result.error?.message || 'Failed to create profile.');
+      }
+    } catch {
+      setSaveMessage('Failed to create profile.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    setAccessTokenProvider(getAccessTokenSilently);
+  }, [getAccessTokenSilently]);
+
+  useEffect(() => {
+    if (!user?.sub) return;
+    setAccessTokenProvider(getAccessTokenSilently);
+    getUserByAuth0Id(user.sub)
+      .then((result) => {
+        if (result.success && result.data) {
+          // User exists — hide the "new user" message.
+          setIsNewUser(false);
+          if (result.data?.name) {
+            setFullName(result.data.name);
+          }
+        } else {
+          setIsNewUser(true);
+        }
+      })
+      .catch(() => {
+        // Ignore errors; fall back to Auth0 user name.
+      });
+  }, [user?.sub, getAccessTokenSilently]);
+
+  useEffect(() => {
+    if (isWorshipMember) {
+      setLoadingMembers(true);
+      getWorshipMembers()
+        .then((result) => {
+          if (result.success) {
+            setMembers(result.data.members || []);
+          }
+        })
+        .finally(() => setLoadingMembers(false));
+    }
+  }, [isWorshipMember]);
 
   if (!user) {
     return null;
@@ -90,16 +87,77 @@ const Profile = () => {
             <p>{user.email}</p>
           </div>
         </div>
-        
+
+        {isNewUser && (
+          <div className="profile-details" style={{ color: '#d32f2f', marginBottom: '1rem' }}>
+            <p>Welcome! We couldn't find your account yet.</p>
+            <p>Please update your Full Name below to complete your profile.</p>
+          </div>
+        )}
+
         <div className="profile-details">
-          <h3>Access Token</h3>
-          <AccessTokenDisplay />
+          <label htmlFor="fullName">Full Name</label>
+          <input
+            id="fullName"
+            type="text"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Enter your full name"
+          />
+          <button
+            className="btn-save"
+            onClick={handleSave}
+            disabled={saving || !fullName?.trim()}
+          >
+            {saving ? 'Saving...' : 'Save'}
+          </button>
+          {saveMessage && (
+            <p style={{ color: saving ? '#1976d2' : '#d32f2f', marginTop: '0.5rem' }}>
+              {saveMessage}
+            </p>
+          )}
         </div>
 
         <div className="profile-details">
-          <h3>Raw User Data</h3>
-          <pre>{JSON.stringify(user, null, 2)}</pre>
+          <label>Are you a worship member?</label>
+          <div>
+            <label>
+              <input
+                type="radio"
+                name="worshipMember"
+                value="yes"
+                checked={isWorshipMember}
+                onChange={() => setIsWorshipMember(true)}
+              />
+              Yes
+            </label>
+            <label style={{ marginLeft: '1rem' }}>
+              <input
+                type="radio"
+                name="worshipMember"
+                value="no"
+                checked={!isWorshipMember}
+                onChange={() => setIsWorshipMember(false)}
+              />
+              No
+            </label>
+          </div>
         </div>
+
+        {isWorshipMember && (
+          <div className="profile-details">
+            <h3>Worship Members</h3>
+            {loadingMembers ? (
+              <p>Loading members...</p>
+            ) : (
+              <ul>
+                {members.map((m) => (
+                  <li key={m.id}>{m.name}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

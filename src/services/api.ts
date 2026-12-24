@@ -863,4 +863,54 @@ export async function apiDeleteFile(
 }
 
 
+// ---------------------------------------------------------------------------
+// User-specific requests
+// ---------------------------------------------------------------------------
+
+export interface User {
+  id: number;
+  auth0_sub: string;
+  name?: string;
+  email?: string;
+  picture?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CreateUserPayload {
+  auth0_sub: string;
+  full_name?: string;
+  member_id?: number;
+}
+
+/** POST /user - creates a new user */
+export async function createUser(
+  payload: CreateUserPayload,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<User>> {
+  const result = await apiPost<any>(`/user`, payload, options);
+  if (result.success) {
+    const user = result.data?.user || result.data?.data || result.data;
+    if (user && typeof user === 'object') {
+      return { ...result, data: user as User };
+    }
+  }
+  return result;
+}
+
+/** GET /user/auth0/:auth0_sub - fetches a user by Auth0 id */
+export async function getUserByAuth0Id(
+  auth0Sub: string,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<User>> {
+  const result = await apiGet<any>(`/user/auth0/${encodeURIComponent(auth0Sub)}`, options);
+  if (result.success) {
+    const user = result.data?.user || result.data?.data || result.data;
+    if (user && typeof user === 'object') {
+      return { ...result, data: user as User };
+    }
+  }
+  return result;
+}
+
 
