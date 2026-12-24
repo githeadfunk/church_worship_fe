@@ -73,6 +73,7 @@ const WorshipForm = () => {
   const [roles, setRoles] = useState<WorshipRole[]>([]);
   const [teams, setTeams] = useState<WorshipTeam[]>([]);
   const membersLoadAttempted = useRef(false);
+  const initDone = useRef(false);
   const [showTeamsMenu, setShowTeamsMenu] = useState(false);
   const [participants, setParticipants] = useState<LocalParticipant[]>([]);
   const [showParticipantsTable, setShowParticipantsTable] = useState(false);
@@ -97,6 +98,8 @@ const WorshipForm = () => {
 
   useEffect(() => {
     if (!isAuthenticated) return;
+    if (initDone.current) return;
+    initDone.current = true;
 
     setWorshipError({});
     setShowParticipantsTable(false);
