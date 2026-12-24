@@ -586,7 +586,7 @@ const WorshipForm = () => {
         </button>
         <div className="add-worship-form">
           <h3>
-            {editingWorshipId ? 'Edit worship' : `Add worship on ${initialSelectedDate?.toDateString()}`}
+            {editingWorshipId ? `Edit worship on ${initialSelectedDate?.toDateString()}` : `Add worship on ${initialSelectedDate?.toDateString()}`}
           </h3>
           <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
             <div className="field-wrapper" style={{ flex: 1, minWidth: '200px' }}>
