@@ -227,7 +227,6 @@ const Home = () => {
               setMyScheduledWorships([]);
             }
           } else {
-            console.log('User is not a member. member_id:', userResult.data?.member_id);
             setParticipatingWorshipIds(new Set());
             setMyScheduledWorships([]);
           }
