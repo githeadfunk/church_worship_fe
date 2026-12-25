@@ -8,6 +8,7 @@ const Profile = () => {
   const [fullName, setFullName] = useState(user?.name || '');
   const [isNewUser, setIsNewUser] = useState(false);
   const [isWorshipMember, setIsWorshipMember] = useState(false);
+  const [selectedMemberId, setSelectedMemberId] = useState<number | ''>('');
   const [members, setMembers] = useState<WorshipMember[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -21,6 +22,7 @@ const Profile = () => {
       const result = await createUser({
         auth0_sub: user.sub,
         full_name: fullName || undefined,
+        member_id: isWorshipMember && typeof selectedMemberId === 'number' ? selectedMemberId : undefined,
       });
       if (result.success) {
         setSaveMessage('Profile created successfully!');
@@ -49,6 +51,10 @@ const Profile = () => {
           setIsNewUser(false);
           if (result.data?.name) {
             setFullName(result.data.name);
+          }
+          if (result.data?.member_id) {
+            setIsWorshipMember(true);
+            setSelectedMemberId(result.data.member_id);
           }
         } else {
           setIsNewUser(true);
@@ -146,15 +152,22 @@ const Profile = () => {
 
         {isWorshipMember && (
           <div className="profile-details">
-            <h3>Worship Members</h3>
+            <h3>Which member from below is you?</h3>
             {loadingMembers ? (
               <p>Loading members...</p>
             ) : (
-              <ul>
+              <select
+                value={selectedMemberId}
+                onChange={(e) => setSelectedMemberId(e.target.value ? Number(e.target.value) : '')}
+                disabled={loadingMembers}
+              >
+                <option value="">-- Select a member --</option>
                 {members.map((m) => (
-                  <li key={m.id}>{m.name}</li>
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
                 ))}
-              </ul>
+              </select>
             )}
           </div>
         )}
