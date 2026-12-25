@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { getWorshipMembers, WorshipMember, setAccessTokenProvider, getUserByAuth0Id, createUser, updateUser } from '../services/api';
+import '../components/shared.css';
 
 const Profile = () => {
   const { user, getAccessTokenSilently } = useAuth0();
@@ -97,23 +98,16 @@ const Profile = () => {
   return (
     <div className="page profile-page">
       <h1>User Profile</h1>
-      <div className="profile-card">
-        <div className="profile-header">
-          <img src={user.picture} alt={user.name} className="profile-image" />
-          <div className="profile-title">
-            <h2>{user.name}</h2>
-            <p>{user.email}</p>
-          </div>
-        </div>
 
+      <section style={{ maxWidth: '480px', margin: '1.5rem auto', padding: '1.5rem', backgroundColor: '#f9f9f9', borderRadius: '8px', border: '1px solid #eee' }}>
         {isNewUser && (
-          <div className="profile-details" style={{ color: '#d32f2f', marginBottom: '1rem' }}>
-            <p>Welcome! We couldn't find your account yet.</p>
-            <p>Please update your Full Name below to complete your profile.</p>
+          <div style={{ marginBottom: '1rem' }}>
+            <p className="error-message">Welcome! We couldn't find your account yet.</p>
+            <p className="error-message">Please update your Full Name below to complete your profile.</p>
           </div>
         )}
 
-        <div className="profile-details">
+        <div className="form-group">
           <label htmlFor="fullName">Full Name</label>
           <input
             id="fullName"
@@ -121,11 +115,12 @@ const Profile = () => {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Enter your full name"
+            style={{ width: '100%', height: '32px', padding: '0.2rem 0.5rem', fontSize: '0.9rem', boxSizing: 'border-box' }}
           />
         </div>
 
-        <div className="profile-details">
-          <h3>Are you a worship member?</h3>
+        <div className="form-group">
+          <label style={{ fontSize: '0.9rem', color: '#666', fontWeight: 500 }}>Are you a worship member?</label>
           {loadingMembers ? (
             <p>Loading members...</p>
           ) : (
@@ -142,6 +137,8 @@ const Profile = () => {
                 }
               }}
               disabled={loadingMembers}
+              className="member-role-select"
+              style={{ height: '32px', padding: '0.2rem 0.5rem', fontSize: '0.9rem', boxSizing: 'border-box' }}
             >
               <option value="">Not a member</option>
               {members.map((m) => (
@@ -153,21 +150,21 @@ const Profile = () => {
           )}
         </div>
 
-        <div className="profile-details" style={{ marginTop: '1rem' }}>
+        <div className="form-group" style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
           <button
-            className="btn-save"
+            className="btn-primary"
             onClick={handleSave}
             disabled={saving || !fullName?.trim()}
           >
             {saving ? 'Saving...' : 'Save'}
           </button>
           {saveMessage && (
-            <p style={{ color: saving ? '#1976d2' : '#d32f2f', marginTop: '0.5rem' }}>
+            <p className="error-message" style={{ margin: 'auto 0', color: saving ? '#646cff' : '#ff4d4f', backgroundColor: saving ? 'rgba(100, 108, 255, 0.05)' : 'rgba(255, 77, 79, 0.05)', borderLeftColor: saving ? '#646cff' : '#ff4d4f' }}>
               {saveMessage}
             </p>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 };
