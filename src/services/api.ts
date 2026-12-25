@@ -266,6 +266,27 @@ export async function getWorship(
   return result;
 }
 
+/** GET /worship/mySchedule?month=&year=&auth0_sub= - fetches logged-in user's scheduled worship */
+export async function getMySchedule(
+  month?: number,
+  year?: number,
+  auth0Sub?: string,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<{ worship: Worship[] }>> {
+  const params = new URLSearchParams();
+  if (month != null) params.set('month', String(month));
+  if (year != null) params.set('year', String(year));
+  if (auth0Sub != null && auth0Sub !== '') params.set('auth0_sub', auth0Sub);
+  const query = params.toString();
+  const path = query ? `/worship/mySchedule?${query}` : '/worship/mySchedule';
+  const result = await apiGet<any>(path, options);
+  if (result.success) {
+    const worship = result.data?.worship || result.data?.data || (Array.isArray(result.data) ? result.data : []);
+    return { ...result, data: { worship } };
+  }
+  return result;
+}
+
 
 
 /** POST /worship - creates a new worship service */

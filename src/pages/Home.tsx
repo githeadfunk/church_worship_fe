@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { decodeAccessToken } from '../services/auth';
-import { getAccessToken, getWorships, getWorship, setAccessTokenProvider, Worship, UPLOAD_API_BASE } from '../services/api';
+import { getAccessToken, getWorships, getWorship, getMySchedule, getUserByAuth0Id, setAccessTokenProvider, Worship, UPLOAD_API_BASE } from '../services/api';
 
 type ValuePiece = Date | null;
 const getFileUrl = (key: string) => `${UPLOAD_API_BASE}/files/${encodeURIComponent(key)}`;
@@ -46,7 +46,7 @@ interface WorshipEvent {
 
 // State - simplified: no inline worship form state
 const Home = () => {
-  const { isAuthenticated, loginWithRedirect, getAccessTokenSilently } = useAuth0();
+  const { isAuthenticated, user, loginWithRedirect, getAccessTokenSilently } = useAuth0();
   const navigate = useNavigate();
   const [currentDate] = useState<Value>(new Date());
   const [viewDate, setViewDate] = useState<Value>(new Date());
@@ -55,6 +55,7 @@ const Home = () => {
 
   const [worships, setWorships] = useState<Worship[]>([]);
   const [worshipDetails, setWorshipDetails] = useState<Record<number, Worship>>({});
+  const [participatingWorshipIds, setParticipatingWorshipIds] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(false);
   const lastLoadedKey = useRef<string>('');
   const formatDate = (d: Date) => {
@@ -146,14 +147,14 @@ const Home = () => {
   }
 
   const loadWorships = async () => {
-    if (!isAuthenticated || !selectedMonthDate) {
-      console.log('Skipping loadWorships: authenticated=', isAuthenticated, 'date=', selectedMonthDate);
+    if (!selectedMonthDate) {
+      console.log('Skipping loadWorships: date=', selectedMonthDate);
       return;
     }
 
     const month = selectedMonthDate.getMonth() + 1; // January = 1, December = 12
     const year = selectedMonthDate.getFullYear();   // e.g. 2026
-    const key = `${year}-${month}`;
+    const key = `${year}-${month}-${user?.sub || 'anon'}`;
 
     if (lastLoadedKey.current === key) {
       console.log('Skipping duplicate loadWorships for key:', key);
@@ -163,6 +164,7 @@ const Home = () => {
 
     try {
       setLoading(true);
+      // 1. Always call getWorships to get all worships for the month and show on calendar
       const result = await getWorships(month, year);
       console.log('Worships API result:', result);
       if (result.success) {
@@ -181,6 +183,29 @@ const Home = () => {
         setWorships([]);
         setEvents([]);
       }
+
+      // 2. If logged in and user is a member, call getMySchedule to identify worships the user participates in
+      if (isAuthenticated && user?.sub) {
+        try {
+          const userResult = await getUserByAuth0Id(user.sub);
+          if (userResult.success && userResult.data?.member_id != null) {
+            const scheduleResult = await getMySchedule(month, year, user.sub);
+            if (scheduleResult.success) {
+              const myWorships = Array.isArray(scheduleResult.data.worship) ? scheduleResult.data.worship : [];
+              setParticipatingWorshipIds(new Set(myWorships.map((w) => w.id)));
+            } else {
+              setParticipatingWorshipIds(new Set());
+            }
+          } else {
+            setParticipatingWorshipIds(new Set());
+          }
+        } catch (err) {
+          console.error('Error fetching user schedule:', err);
+          setParticipatingWorshipIds(new Set());
+        }
+      } else {
+        setParticipatingWorshipIds(new Set());
+      }
     } catch (error) {
       console.error('Error loading worships:', error);
       setWorships([]);
@@ -193,7 +218,7 @@ const Home = () => {
   useEffect(() => {
     console.log('Effect running: date=', selectedMonthDate);
     loadWorships();
-  }, [isAuthenticated, selectedMonthDate]);
+  }, [isAuthenticated, selectedMonthDate, user?.sub]);
 
   const handleEditWorship = (worship: Worship) => {
     const worshipData = worshipDetails[worship.id] || worship;
@@ -351,6 +376,11 @@ const Home = () => {
                           </button>
                         )}
                       </div>
+                      {participatingWorshipIds.has(worship.id) && (
+                        <div style={{ fontSize: '0.95rem', color: '#16a34a', fontWeight: '600', marginBottom: '0.25rem', backgroundColor: '#f0fdf4', padding: '0.35rem 0.5rem', borderRadius: '4px', border: '1px solid #bbf7d0' }}>
+                          ✓ You are scheduled to participate in this worship
+                        </div>
+                      )}
                       <div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}>
                         <strong>Time:</strong> {time}
                       </div>
