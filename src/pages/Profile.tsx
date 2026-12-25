@@ -7,7 +7,6 @@ const Profile = () => {
 
   const [fullName, setFullName] = useState(user?.name || '');
   const [isNewUser, setIsNewUser] = useState(false);
-  const [isWorshipMember, setIsWorshipMember] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<number | ''>('');
   const [isNotAMember, setIsNotAMember] = useState(false);
   const [members, setMembers] = useState<WorshipMember[]>([]);
@@ -24,9 +23,9 @@ const Profile = () => {
         auth0_sub: user.sub,
         full_name: fullName || undefined,
         member_id:
-          isWorshipMember && isNotAMember
+          isNotAMember
             ? null
-            : isWorshipMember && typeof selectedMemberId === 'number'
+            : typeof selectedMemberId === 'number'
             ? selectedMemberId
             : undefined,
       };
@@ -64,11 +63,9 @@ const Profile = () => {
             setFullName(result.data.name);
           }
           if (result.data?.member_id !== undefined && result.data?.member_id !== null) {
-            setIsWorshipMember(true);
             setSelectedMemberId(result.data.member_id);
             setIsNotAMember(false);
           } else if (result.data?.member_id === null) {
-            setIsWorshipMember(true);
             setSelectedMemberId('');
             setIsNotAMember(true);
           }
@@ -82,17 +79,16 @@ const Profile = () => {
   }, [user?.sub, getAccessTokenSilently]);
 
   useEffect(() => {
-    if (isWorshipMember) {
-      setLoadingMembers(true);
-      getWorshipMembers()
-        .then((result) => {
-          if (result.success) {
-            setMembers(result.data.members || []);
-          }
-        })
-        .finally(() => setLoadingMembers(false));
-    }
-  }, [isWorshipMember]);
+    if (!user?.sub) return;
+    setLoadingMembers(true);
+    getWorshipMembers()
+      .then((result) => {
+        if (result.success) {
+          setMembers(result.data.members || []);
+        }
+      })
+      .finally(() => setLoadingMembers(false));
+  }, [user?.sub]);
 
   if (!user) {
     return null;
@@ -126,6 +122,38 @@ const Profile = () => {
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Enter your full name"
           />
+        </div>
+
+        <div className="profile-details">
+          <h3>Are you a worship member?</h3>
+          {loadingMembers ? (
+            <p>Loading members...</p>
+          ) : (
+            <select
+              value={selectedMemberId}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === '') {
+                  setIsNotAMember(true);
+                  setSelectedMemberId('');
+                } else {
+                  setIsNotAMember(false);
+                  setSelectedMemberId(Number(val));
+                }
+              }}
+              disabled={loadingMembers}
+            >
+              <option value="">Not a member</option>
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        <div className="profile-details" style={{ marginTop: '1rem' }}>
           <button
             className="btn-save"
             onClick={handleSave}
@@ -139,54 +167,6 @@ const Profile = () => {
             </p>
           )}
         </div>
-
-        <div className="profile-details">
-          <label>Are you a worship member?</label>
-          <div>
-            <label>
-              <input
-                type="radio"
-                name="worshipMember"
-                value="yes"
-                checked={isWorshipMember}
-                onChange={() => setIsWorshipMember(true)}
-              />
-              Yes
-            </label>
-            <label style={{ marginLeft: '1rem' }}>
-              <input
-                type="radio"
-                name="worshipMember"
-                value="no"
-                checked={!isWorshipMember}
-                onChange={() => setIsWorshipMember(false)}
-              />
-              No
-            </label>
-          </div>
-        </div>
-
-        {isWorshipMember && (
-          <div className="profile-details">
-            <h3>Which member from below is you?</h3>
-            {loadingMembers ? (
-              <p>Loading members...</p>
-            ) : (
-              <select
-                value={selectedMemberId}
-                onChange={(e) => setSelectedMemberId(e.target.value ? Number(e.target.value) : '')}
-                disabled={loadingMembers}
-              >
-                <option value="">-- Select a member --</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );
