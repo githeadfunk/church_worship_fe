@@ -108,7 +108,7 @@ const Profile = () => {
         )}
 
         <div className="form-group">
-          <label htmlFor="fullName">Full Name</label>
+          <label style={{ fontSize: '0.9rem', color: '#666', fontWeight: 500 }} htmlFor="fullName">Full Name</label>
           <input
             id="fullName"
             type="text"
