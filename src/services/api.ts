@@ -280,9 +280,21 @@ export async function getMySchedule(
   const query = params.toString();
   const path = query ? `/worship/mySchedule?${query}` : '/worship/mySchedule';
   const result = await apiGet<any>(path, options);
+  console.log('getMySchedule raw result:', result);
   if (result.success) {
-    const worship = result.data?.worship || result.data?.data || (Array.isArray(result.data) ? result.data : []);
-    return { ...result, data: { worship } };
+    const raw = result.data;
+    const worship =
+      raw?.worship ||
+      raw?.worships ||
+      raw?.mySchedule ||
+      raw?.schedule ||
+      raw?.data?.worship ||
+      raw?.data?.worships ||
+      raw?.data?.mySchedule ||
+      raw?.data?.schedule ||
+      (Array.isArray(raw) ? raw : []) ||
+      (Array.isArray(raw?.data) ? raw.data : []);
+    return { ...result, data: { worship: Array.isArray(worship) ? worship : [] } };
   }
   return result;
 }

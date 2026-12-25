@@ -56,6 +56,7 @@ const Home = () => {
   const [worships, setWorships] = useState<Worship[]>([]);
   const [worshipDetails, setWorshipDetails] = useState<Record<number, Worship>>({});
   const [participatingWorshipIds, setParticipatingWorshipIds] = useState<Set<number>>(new Set());
+  const [myScheduledWorships, setMyScheduledWorships] = useState<Worship[]>([]);
   const [loading, setLoading] = useState(false);
   const lastLoadedKey = useRef<string>('');
   const formatDate = (d: Date) => {
@@ -114,6 +115,30 @@ const Home = () => {
   useEffect(() => {
     setAccessTokenProvider(getAccessTokenSilently);
   }, [getAccessTokenSilently]);
+
+  // When myScheduledWorships updates, fetch full details (songs, location, note) for each
+  useEffect(() => {
+    if (!myScheduledWorships || myScheduledWorships.length === 0) return;
+
+    const fetchMyWorshipDetails = async () => {
+      for (const worship of myScheduledWorships) {
+        if (worshipDetails[worship.id]) continue;
+        try {
+          const result = await getWorship(worship.id);
+          if (result.success && result.data) {
+            setWorshipDetails((prev) => ({
+              ...prev,
+              [worship.id]: result.data,
+            }));
+          }
+        } catch (error) {
+          console.error(`Error fetching worship by id ${worship.id}:`, error);
+        }
+      }
+    };
+
+    fetchMyWorshipDetails();
+  }, [myScheduledWorships]);
 
   const handleDateChange = (selected: any) => {
     setViewDate(selected);
@@ -190,21 +215,30 @@ const Home = () => {
           const userResult = await getUserByAuth0Id(user.sub);
           if (userResult.success && userResult.data?.member_id != null) {
             const scheduleResult = await getMySchedule(month, year, user.sub);
+            console.log('getMySchedule result:', scheduleResult);
             if (scheduleResult.success) {
               const myWorships = Array.isArray(scheduleResult.data.worship) ? scheduleResult.data.worship : [];
+              console.log('myScheduledWorships:', myWorships);
               setParticipatingWorshipIds(new Set(myWorships.map((w) => w.id)));
+              setMyScheduledWorships(myWorships);
             } else {
+              console.log('getMySchedule failed:', scheduleResult.error);
               setParticipatingWorshipIds(new Set());
+              setMyScheduledWorships([]);
             }
           } else {
+            console.log('User is not a member. member_id:', userResult.data?.member_id);
             setParticipatingWorshipIds(new Set());
+            setMyScheduledWorships([]);
           }
         } catch (err) {
           console.error('Error fetching user schedule:', err);
           setParticipatingWorshipIds(new Set());
+          setMyScheduledWorships([]);
         }
       } else {
         setParticipatingWorshipIds(new Set());
+        setMyScheduledWorships([]);
       }
     } catch (error) {
       console.error('Error loading worships:', error);
@@ -310,6 +344,69 @@ const Home = () => {
               );
             }}
           />
+        </div>
+
+        <div style={{ marginTop: '1.5rem', marginBottom: '1rem' }}>
+          <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#646cff', textAlign: 'left' }}>
+            📅 My Scheduled Worships for This Month
+          </h3>
+          {myScheduledWorships.length > 0 ? (
+            <>
+              {myScheduledWorships.map((worship) => {
+                const detail = worshipDetails[worship.id] || worship;
+                const [datePart] = worship.worship_date.split(' ');
+                const time = detail.worship_date?.split(' ')[1]?.slice(0, 5) || '';
+                const worshipDate = new Date(`${datePart}T00:00:00`);
+                return (
+                  <div key={worship.id} style={{ textAlign: 'left', marginBottom: '1rem', padding: '1rem', border: '1px solid #ddd', borderRadius: '8px', background: '#fafafa' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                      <span style={{ color: '#213547', fontWeight: '600', fontSize: '1.05rem' }}>{detail.name || worship.name}</span>
+                      <button type="button" onClick={() => setSelectedDate(worshipDate)} className="btn-primary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.85rem', fontWeight: '600', flex: '0 0 auto' }}>View on Calendar</button>
+                    </div>
+                    <div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}><strong>Date:</strong> {new Date(worship.worship_date).toDateString()}</div>
+                    {time && (<div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}><strong>Time:</strong> {time}</div>)}
+                    {detail.location && (<div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}><strong>Location:</strong> {detail.location}</div>)}
+                    {detail.note && (<div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}><strong>Comment:</strong> {detail.note}</div>)}
+                    {Array.isArray(detail.songs) && detail.songs.length > 0 && (
+                      <div style={{ marginTop: '0.5rem' }}>
+                        <strong style={{ fontSize: '0.95rem' }}>Songs:</strong>
+                        <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.25rem' }}>
+                          {detail.songs.map((song, idx) => (
+                            <li key={song.song_id ?? idx} style={{ marginBottom: '0.4rem' }}>
+                              <div style={{ fontWeight: '500' }}>{song.name || song.song_name || song.title || 'Untitled song'}{song.pattern ? ` (${song.pattern})` : ''}</div>
+                              {song.note && (<div style={{ fontSize: '0.85rem', color: '#444', marginTop: '0.15rem' }}><strong>Comment:</strong> {song.note}</div>)}
+                              {Array.isArray(song.upload_files) && song.upload_files.length > 0 && (
+                                <div style={{ fontSize: '0.85rem', color: '#444', marginTop: '0.15rem' }}><strong>Files:</strong>
+                                  <ul style={{ margin: '0.15rem 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem' }}>
+                                    {song.upload_files.map((f) => (
+                                      <li key={f.id} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.15rem 0' }}>
+                                        <a href={getFileUrl(f.file_key)} target="_blank" rel="noopener noreferrer" style={{ color: '#2563eb', textDecoration: 'none' }}>{f.file_name || 'File'}</a>
+                                        <button type="button" onClick={() => handleDownloadFile(f.file_key, f.file_name)} style={{ padding: '0.15rem 0.45rem', fontSize: '0.75rem', background: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', borderRadius: '4px', cursor: 'pointer' }}>Download</button>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              {Array.isArray(song.participants) && song.participants.length > 0 && (
+                                <div style={{ fontSize: '0.85rem', color: '#444', marginTop: '0.15rem' }}><strong>Participants:</strong>
+                                  <ul style={{ margin: '0.15rem 0 0', paddingLeft: '1.25rem', fontSize: '0.85rem', color: '#555' }}>
+                                    {song.participants.map((p, pIdx) => (<li key={pIdx}>{p.member_name || `Member #${p.member_id ?? '?'}`}{p.role_name ? ` — ${p.role_name}` : ''}</li>))}
+                                  </ul>
+                                </div>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <button type="button" onClick={() => handleEditWorship(worship)} className="btn-primary" style={{ marginTop: '0.5rem', padding: '0.35rem 0.8rem', fontSize: '0.9rem', fontWeight: '600' }}>Edit</button>
+                  </div>
+                );
+              })}
+            </>
+          ) : (
+            <p style={{ marginTop: '0.5rem', color: '#888', fontSize: '0.9rem' }}>No scheduled worships found for this month.</p>
+          )}
         </div>
 
         {selectedDate && (
