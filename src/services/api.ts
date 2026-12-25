@@ -881,7 +881,7 @@ export interface User {
 export interface CreateUserPayload {
   auth0_sub: string;
   full_name?: string;
-  member_id?: number;
+  member_id?: number | null;
 }
 
 /** POST /user - creates a new user */
@@ -919,4 +919,20 @@ export async function getUserByAuth0Id(
   return result;
 }
 
+
+/** PUT /user/auth0/:auth0_sub - updates an existing user */
+export async function updateUser(
+  auth0Sub: string,
+  payload: CreateUserPayload,
+  options?: ApiRequestOptions
+): Promise<ApiResponse<User>> {
+  const result = await apiPut<any>(`/user/auth0/${encodeURIComponent(auth0Sub)}`, payload, options);
+  if (result.success) {
+    const user = result.data?.user || result.data?.data || result.data;
+    if (user && typeof user === 'object') {
+      return { ...result, data: user as User };
+    }
+  }
+  return result;
+}
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
-import { getWorshipMembers, WorshipMember, setAccessTokenProvider, getUserByAuth0Id, createUser } from '../services/api';
+import { getWorshipMembers, WorshipMember, setAccessTokenProvider, getUserByAuth0Id, createUser, updateUser } from '../services/api';
 
 const Profile = () => {
   const { user, getAccessTokenSilently } = useAuth0();
@@ -9,6 +9,7 @@ const Profile = () => {
   const [isNewUser, setIsNewUser] = useState(false);
   const [isWorshipMember, setIsWorshipMember] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<number | ''>('');
+  const [isNotAMember, setIsNotAMember] = useState(false);
   const [members, setMembers] = useState<WorshipMember[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -19,19 +20,29 @@ const Profile = () => {
     setSaving(true);
     setSaveMessage(null);
     try {
-      const result = await createUser({
+      const payload = {
         auth0_sub: user.sub,
         full_name: fullName || undefined,
-        member_id: isWorshipMember && typeof selectedMemberId === 'number' ? selectedMemberId : undefined,
-      });
+        member_id:
+          isWorshipMember && isNotAMember
+            ? null
+            : isWorshipMember && typeof selectedMemberId === 'number'
+            ? selectedMemberId
+            : undefined,
+      };
+
+      const result = isNewUser
+        ? await createUser(payload)
+        : await updateUser(user.sub, payload);
+
       if (result.success) {
-        setSaveMessage('Profile created successfully!');
+        setSaveMessage(isNewUser ? 'Profile created successfully!' : 'Profile updated successfully!');
         setIsNewUser(false);
       } else {
-        setSaveMessage(result.error?.message || 'Failed to create profile.');
+        setSaveMessage(result.error?.message || (isNewUser ? 'Failed to create profile.' : 'Failed to update profile.'));
       }
     } catch {
-      setSaveMessage('Failed to create profile.');
+      setSaveMessage(isNewUser ? 'Failed to create profile.' : 'Failed to update profile.');
     } finally {
       setSaving(false);
     }
@@ -52,9 +63,14 @@ const Profile = () => {
           if (result.data?.name) {
             setFullName(result.data.name);
           }
-          if (result.data?.member_id) {
+          if (result.data?.member_id !== undefined && result.data?.member_id !== null) {
             setIsWorshipMember(true);
             setSelectedMemberId(result.data.member_id);
+            setIsNotAMember(false);
+          } else if (result.data?.member_id === null) {
+            setIsWorshipMember(true);
+            setSelectedMemberId('');
+            setIsNotAMember(true);
           }
         } else {
           setIsNewUser(true);
