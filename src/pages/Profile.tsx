@@ -6,7 +6,7 @@ import '../components/shared.css';
 const Profile = () => {
   const { user, getAccessTokenSilently } = useAuth0();
 
-  const [fullName, setFullName] = useState(user?.name || '');
+  const [fullName, setFullName] = useState(user?.name || user?.email || '');
   const [isNewUser, setIsNewUser] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<number | ''>('');
   const [isNotAMember, setIsNotAMember] = useState(false);
@@ -14,11 +14,13 @@ const Profile = () => {
   const [loadingMembers, setLoadingMembers] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState(false);
 
   const handleSave = async () => {
     if (!user?.sub) return;
     setSaving(true);
     setSaveMessage(null);
+    setSaveError(false);
     try {
       const payload = {
         auth0_sub: user.sub,
@@ -38,11 +40,20 @@ const Profile = () => {
       if (result.success) {
         setSaveMessage(isNewUser ? 'Profile created successfully!' : 'Profile updated successfully!');
         setIsNewUser(false);
+        setSaveError(false);
+        if (result.data) {
+          const savedName = result.data.full_name || result.data.name;
+          if (savedName) {
+            setFullName(savedName);
+          }
+        }
       } else {
         setSaveMessage(result.error?.message || (isNewUser ? 'Failed to create profile.' : 'Failed to update profile.'));
+        setSaveError(true);
       }
     } catch {
       setSaveMessage(isNewUser ? 'Failed to create profile.' : 'Failed to update profile.');
+      setSaveError(true);
     } finally {
       setSaving(false);
     }
@@ -60,8 +71,12 @@ const Profile = () => {
         if (result.success && result.data) {
           // User exists — hide the "new user" message.
           setIsNewUser(false);
-          if (result.data?.name) {
-            setFullName(result.data.name);
+          // Use full name (full_name or name) from database profile if available, otherwise fall back to Auth0 email
+          const savedName = result.data.full_name || result.data.name;
+          if (savedName) {
+            setFullName(savedName);
+          } else if (user?.email) {
+            setFullName(user.email);
           }
           if (result.data?.member_id !== undefined && result.data?.member_id !== null) {
             setSelectedMemberId(result.data.member_id);
@@ -72,12 +87,19 @@ const Profile = () => {
           }
         } else {
           setIsNewUser(true);
+          // Fall back to Auth0 email when no database record found
+          if (user?.email) {
+            setFullName(user.email);
+          }
         }
       })
       .catch(() => {
-        // Ignore errors; fall back to Auth0 user name.
+        // Ignore errors; fall back to Auth0 email.
+        if (user?.email) {
+          setFullName(user.email);
+        }
       });
-  }, [user?.sub, getAccessTokenSilently]);
+  }, [user?.sub, getAccessTokenSilently, user?.email]);
 
   useEffect(() => {
     if (!user?.sub) return;
@@ -159,7 +181,7 @@ const Profile = () => {
             {saving ? 'Saving...' : 'Save'}
           </button>
           {saveMessage && (
-            <p className="error-message" style={{ margin: 'auto 0', color: saving ? '#646cff' : '#ff4d4f', backgroundColor: saving ? 'rgba(100, 108, 255, 0.05)' : 'rgba(255, 77, 79, 0.05)', borderLeftColor: saving ? '#646cff' : '#ff4d4f' }}>
+            <p className="error-message" style={{ margin: 'auto 0', color: saving ? '#646cff' : (saveError ? '#ff4d4f' : '#52c41a'), backgroundColor: saving ? 'rgba(100, 108, 255, 0.05)' : (saveError ? 'rgba(255, 77, 79, 0.05)' : 'rgba(82, 196, 26, 0.05)'), borderLeftColor: saving ? '#646cff' : (saveError ? '#ff4d4f' : '#52c41a') }}>
               {saveMessage}
             </p>
           )}

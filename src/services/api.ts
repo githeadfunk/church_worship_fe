@@ -904,6 +904,7 @@ export interface User {
   id: number;
   auth0_sub: string;
   name?: string;
+  full_name?: string;
   email?: string;
   picture?: string;
   member_id?: number;
