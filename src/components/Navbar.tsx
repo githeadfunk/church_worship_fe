@@ -66,8 +66,10 @@ const Navbar = () => {
       <div className={`navbar-auth ${isMenuOpen ? 'mobile-open' : ''}`}>
         {isAuthenticated ? (
           <div className="user-info">
-            <img src={user?.picture} alt={user?.name} className="user-avatar" />
-            <span className="user-name">{loading ? 'Loading...' : (displayName || user?.email || 'User')}</span>
+            <Link to="/profile" onClick={closeMenu} style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', color: 'inherit', gap: '0.5rem', cursor: 'pointer' }}>
+              <img src={user?.picture} alt={user?.name} className="user-avatar" />
+              <span className="user-name">{loading ? 'Loading...' : (displayName || user?.email || 'User')}</span>
+            </Link>
             <button 
               className="btn-logout" 
               onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
