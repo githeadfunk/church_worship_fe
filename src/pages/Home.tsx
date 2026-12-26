@@ -389,6 +389,7 @@ const Home = () => {
                       <div style={{ display: 'flex', gap: '0.5rem', flex: '0 0 auto' }}>
                         <button type="button" onClick={toggleExpand} className="btn-primary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.85rem', fontWeight: '600' }}>{expanded ? 'Collapse' : 'Expand'}</button>
                         <button type="button" onClick={() => handleEditWorship(worship)} className="btn-primary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.85rem', fontWeight: '600' }}>Edit</button>
+                        {detail.songs?.some((s) => Array.isArray(s.upload_files) && s.upload_files.length > 0) && <button type="button" onClick={() => handleDownloadAllWorshipFiles(detail)} className="btn-primary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.85rem', fontWeight: '600' }}>Download all</button>}
                       </div>
                     </div>
                     <div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
