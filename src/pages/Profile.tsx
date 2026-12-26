@@ -130,7 +130,7 @@ const Profile = () => {
         )}
 
         <div className="form-group">
-          <label style={{ fontSize: '0.9rem', color: '#666', fontWeight: 500 }} htmlFor="fullName">Full Name</label>
+          <label style={{ fontSize: '0.9rem', color: '#666', fontWeight: 500, textAlign: 'left' }} htmlFor="fullName">Full Name</label>
           <input
             id="fullName"
             type="text"
@@ -142,7 +142,7 @@ const Profile = () => {
         </div>
 
         <div className="form-group">
-          <label style={{ fontSize: '0.9rem', color: '#666', fontWeight: 500 }}>Are you a worship member?</label>
+          <label style={{ fontSize: '0.9rem', color: '#666', fontWeight: 500, textAlign: 'left' }}>Are you a worship member?</label>
           {loadingMembers ? (
             <p>Loading members...</p>
           ) : (
