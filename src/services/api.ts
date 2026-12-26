@@ -924,6 +924,9 @@ export async function createUser(
   options?: ApiRequestOptions
 ): Promise<ApiResponse<User>> {
   const result = await apiPost<any>(`/user`, payload, options);
+  if (payload.auth0_sub) {
+    userCache.delete(payload.auth0_sub);
+  }
   if (result.success) {
     const user = result.data?.user || result.data?.data || result.data;
     if (user && typeof user === 'object') {
@@ -933,24 +936,37 @@ export async function createUser(
   return result;
 }
 
+const userCache = new Map<string, Promise<ApiResponse<User>>>();
+
 /** GET /user/auth0/:auth0_sub - fetches a user by Auth0 id */
 export async function getUserByAuth0Id(
   auth0Sub: string,
   options?: ApiRequestOptions
 ): Promise<ApiResponse<User>> {
-  const result = await apiGet<any>(`/user/auth0/${encodeURIComponent(auth0Sub)}`, options);
-  if (result.success) {
-    const user = result.data?.user ?? result.data?.data ?? result.data;
-    // Backend may return { user: null } when no account exists — treat that as not found.
-    if (user && typeof user === 'object' && !('user' in user)) {
-      return { ...result, data: user as User };
-    }
-    return {
-      success: false,
-      error: { message: 'User not found', status: 404 },
-    };
+  if (userCache.has(auth0Sub)) {
+    return userCache.get(auth0Sub)!;
   }
-  return result;
+
+  const promise: Promise<ApiResponse<User>> = (async (): Promise<ApiResponse<User>> => {
+    const result = await apiGet<any>(`/user/auth0/${encodeURIComponent(auth0Sub)}`, options);
+    if (result.success) {
+      const user = result.data?.user ?? result.data?.data ?? result.data;
+      // Backend may return { user: null } when no account exists — treat that as not found.
+      if (user && typeof user === 'object' && !('user' in user)) {
+        return { success: true, data: user as User, message: result.message };
+      }
+      userCache.delete(auth0Sub);
+      return {
+        success: false,
+        error: { message: 'User not found', status: 404 },
+      };
+    }
+    userCache.delete(auth0Sub);
+    return result as ApiResponse<User>;
+  })();
+
+  userCache.set(auth0Sub, promise);
+  return promise;
 }
 
 
@@ -961,6 +977,7 @@ export async function updateUser(
   options?: ApiRequestOptions
 ): Promise<ApiResponse<User>> {
   const result = await apiPut<any>(`/user/auth0/${encodeURIComponent(auth0Sub)}`, payload, options);
+  userCache.delete(auth0Sub);
   if (result.success) {
     const user = result.data?.user || result.data?.data || result.data;
     if (user && typeof user === 'object') {
