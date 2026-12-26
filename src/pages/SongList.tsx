@@ -514,10 +514,30 @@ const SongList = () => {
     }
   };
 
+  const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
   const handleUploadFiles = async (songId: number, files: File[]) => {
     if (!files.length) return;
     const now = Date.now();
-    const records: UploadRecord[] = files.map((f, i) => ({
+    const validFiles: File[] = [];
+    const oversized: string[] = [];
+
+    files.forEach((f) => {
+      if (f.size > MAX_FILE_SIZE) {
+        oversized.push(f.name);
+      } else {
+        validFiles.push(f);
+      }
+    });
+
+    if (oversized.length > 0) {
+      setUploadError(`File(s) exceed 5 MB limit: ${oversized.join(', ')}`);
+      setTimeout(() => setUploadError(null), 5000);
+    }
+
+    if (!validFiles.length) return;
+
+    const records: UploadRecord[] = validFiles.map((f, i) => ({
       id: `upl-${now}-${i}`,
       file: f,
       status: 'pending',
@@ -695,6 +715,7 @@ const SongList = () => {
                         >
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.5rem' }}>
                             <h4 style={{ margin: 0, fontSize: '0.8rem' }}>File Upload:</h4>
+                            {uploadError && <p style={{ color: '#ef4444', fontSize: '0.75rem', marginBottom: '0.5rem' }}>{uploadError}</p>}
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                               <input
                                 type="file"
