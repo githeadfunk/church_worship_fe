@@ -345,6 +345,14 @@ const Home = () => {
           />
         </div>
 
+        {selectedDate && (
+          <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+            <button className="add-worship-btn" onClick={handleAddWorship}>
+              Add worship
+            </button>
+          </div>
+        )}
+
         <div style={{ marginTop: '1.5rem', marginBottom: '1rem' }}>
           <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#646cff', textAlign: 'left' }}>
             📅 My Scheduled Worships for This Month
@@ -404,15 +412,12 @@ const Home = () => {
               })}
             </>
           ) : (
-            <p style={{ marginTop: '0.5rem', color: '#888', fontSize: '0.9rem' }}>No scheduled worships found for this month.</p>
+            <p style={{ marginTop: '0.5rem', color: '#888', fontSize: '0.9rem', textAlign: 'left' }}>No scheduled worships found for this month.</p>
           )}
         </div>
 
         {selectedDate && (
           <div style={{ marginTop: '1rem', textAlign: 'center' }}>
-            <button className="add-worship-btn" onClick={handleAddWorship}>
-              Add worship
-            </button>
             {worshipsForSelectedDate.length > 0 && (
               <div className="worships-details">
                 <h3
