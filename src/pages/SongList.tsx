@@ -614,7 +614,7 @@ const SongList = () => {
 
             {/* Filter */}
             <div style={{ marginBottom: '1rem' }}>
-              <input type="text" placeholder="Filter by name..." value={filter.name} onChange={e => handleFilter(e.target.value)} style={{ width: '100%', padding: '0.5rem' }} />
+              <input type="text" placeholder="Filter by name..." value={filter.name} onChange={e => handleFilter(e.target.value)} style={{ width: '100%', padding: '0.5rem', backgroundColor: 'white', color: '#000' }} />
             </div>
 
             {/* List - Cards (Full width) */}
@@ -636,8 +636,8 @@ const SongList = () => {
                     <div style={{ textAlign: 'left' }}>
                       {d.isEditing ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                          <input type="text" value={d.name} disabled={saving} onChange={e => handleChange(d.id, 'name', e.target.value)} placeholder="Song Name" style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
-                          <input type="text" value={d.pattern} disabled={saving} onChange={e => handleChange(d.id, 'pattern', e.target.value)} placeholder="Pattern" style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1' }} />
+                          <input type="text" value={d.name} disabled={saving} onChange={e => handleChange(d.id, 'name', e.target.value)} placeholder="Song Name" style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: 'white', color: '#000' }} />
+                          <input type="text" value={d.pattern} disabled={saving} onChange={e => handleChange(d.id, 'pattern', e.target.value)} placeholder="Pattern" style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: 'white', color: '#000' }} />
                         </div>
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
@@ -733,7 +733,7 @@ const SongList = () => {
                         <div style={{ display: 'flex', gap: '0.5rem' }}>
                             {d.isEditing ? (
                                 <>
-                                    <button onClick={() => handleSaveSong(d)} disabled={saving} style={{ padding: '0.5rem 1rem', backgroundColor: '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Save</button>
+                                    <button onClick={() => handleSaveSong(d)} disabled={saving || !d.name?.trim()} style={{ padding: '0.5rem 1rem', backgroundColor: saving || !d.name?.trim() ? '#9ca3af' : '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Save</button>
                                     <button onClick={() => handleCancelEdit(d.id)} disabled={saving} style={{ padding: '0.5rem 1rem', backgroundColor: '#64748b', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
                                 </>
                             ) : (
