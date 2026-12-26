@@ -57,6 +57,8 @@ const Home = () => {
   const [worshipDetails, setWorshipDetails] = useState<Record<number, Worship>>({});
   const [participatingWorshipIds, setParticipatingWorshipIds] = useState<Set<number>>(new Set());
   const [myScheduledWorships, setMyScheduledWorships] = useState<Worship[]>([]);
+  const [expandedWorshipIds, setExpandedWorshipIds] = useState<Set<number>>(new Set());
+  const [memberId, setMemberId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const lastLoadedKey = useRef<string>('');
   const formatDate = (d: Date) => {
@@ -214,6 +216,7 @@ const Home = () => {
         try {
           const userResult = await getUserByAuth0Id(user.sub);
           if (userResult.success && userResult.data?.member_id != null) {
+             setMemberId(userResult.data.member_id);
             const scheduleResult = await getMySchedule(month, year, user.sub);
             console.log('getMySchedule result:', scheduleResult);
             if (scheduleResult.success) {
@@ -364,16 +367,39 @@ const Home = () => {
                 const [datePart] = worship.worship_date.split(' ');
                 const time = detail.worship_date?.split(' ')[1]?.slice(0, 5) || '';
                 const worshipDate = new Date(`${datePart}T00:00:00`);
+                const expanded = expandedWorshipIds.has(worship.id);
+                const toggleExpand = () => {
+                  setExpandedWorshipIds((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(worship.id)) next.delete(worship.id);
+                    else next.add(worship.id);
+                    return next;
+                  });
+                };
+                const mySongs = Array.isArray(detail.songs)
+                  ? detail.songs.filter((s) => Array.isArray(s.participants) && (memberId == null || s.participants.some((p) => p.member_id === memberId)))
+                  : [];
+                const compactSongNames = (mySongs.length > 0 ? mySongs : detail.songs || [])
+                  .map((s) => s.name || s.song_name || s.title || 'Untitled song')
+                  .join(', ');
                 return (
                   <div key={worship.id} style={{ textAlign: 'left', marginBottom: '1rem', padding: '1rem', border: '1px solid #ddd', borderRadius: '8px', background: '#fafafa' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
                       <span style={{ color: '#213547', fontWeight: '600', fontSize: '1.05rem' }}>{detail.name || worship.name}</span>
-                      <button type="button" onClick={() => setSelectedDate(worshipDate)} className="btn-primary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.85rem', fontWeight: '600', flex: '0 0 auto' }}>View on Calendar</button>
+                      <div style={{ display: 'flex', gap: '0.5rem', flex: '0 0 auto' }}>
+                        <button type="button" onClick={toggleExpand} className="btn-primary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.85rem', fontWeight: '600' }}>{expanded ? 'Collapse' : 'Expand'}</button>
+                        <button type="button" onClick={() => handleEditWorship(worship)} className="btn-primary" style={{ padding: '0.35rem 0.8rem', fontSize: '0.85rem', fontWeight: '600' }}>Edit</button>
+                      </div>
                     </div>
-                    <div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}><strong>Date:</strong> {new Date(worship.worship_date).toDateString()}</div>
-                    {time && (<div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}><strong>Time:</strong> {time}</div>)}
-                    {detail.location && (<div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}><strong>Location:</strong> {detail.location}</div>)}
-                    {detail.note && (<div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}><strong>Comment:</strong> {detail.note}</div>)}
+                    <div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+                      <span><strong>Date:</strong> {new Date(worship.worship_date).toDateString()}</span>
+                      {time && (<span><strong>Time:</strong> {time}</span>)}
+                      {detail.location && (<span><strong>Location:</strong> {detail.location}</span>)}
+                      {compactSongNames && (<span><strong>My Song:</strong> {compactSongNames}</span>)}
+                    </div>
+                    {expanded && (
+                      <>
+                        {detail.note && (<div style={{ fontSize: '0.95rem', color: '#444', marginBottom: '0.25rem' }}><strong>Comment:</strong> {detail.note}</div>)}
                     {Array.isArray(detail.songs) && detail.songs.length > 0 && (
                       <div style={{ marginTop: '0.5rem' }}>
                         <strong style={{ fontSize: '0.95rem' }}>Songs:</strong>
@@ -406,7 +432,8 @@ const Home = () => {
                         </ul>
                       </div>
                     )}
-                    <button type="button" onClick={() => handleEditWorship(worship)} className="btn-primary" style={{ marginTop: '0.5rem', padding: '0.35rem 0.8rem', fontSize: '0.9rem', fontWeight: '600' }}>Edit</button>
+                      </>
+                    )}
                   </div>
                 );
               })}
